@@ -1,0 +1,1705 @@
+/* STEP 4-1: Visual polish, no gameplay balancing changes */
+:root { color-scheme: dark; --surface: #17243b; --line: #334764; --text: #edf5ff; --muted: #a5bbd8; --blue: #3b82f6; --gold: #facc15; }
+* { box-sizing: border-box; }
+html,body { margin:0; height:100%; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background:#0f172a; color:var(--text); }
+#game { position:relative; width:100%; height:100%; overflow:hidden; }
+canvas { display:block; width:100%; height:100%; }
+[hidden] {display:none !important;}
+button, select {font:inherit;}
+button { cursor:pointer; border:1px solid transparent; border-radius:13px; padding:12px 20px; color:white; background:#2563eb; font-weight:750; letter-spacing:-.02em; transition:background-color .15s ease, transform .15s ease; }
+button:hover {background:#1d4ed8; transform:translateY(-1px)}
+button:active {transform:translateY(0)}
+button:focus-visible,select:focus-visible {outline:3px solid #facc15; outline-offset:3px}
+.eyebrow { color:#8bb9ff; font-size:12px; font-weight:800; letter-spacing:.16em; }
+#start-screen, #end-screen {position:absolute; inset:0; z-index:3; background:rgba(9,16,32,.94); overflow-y:auto; padding:32px 18px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:safe center; }
+#start-screen {background:radial-gradient(ellipse at 50% 28%,rgba(37,99,235,.24),transparent 55%),rgba(9,16,32,.96)}
+.intro-card {width:min(92vw,540px); padding:34px 32px; border-radius:26px; border:1px solid #3b506c; background:rgba(23,36,59,.9); box-shadow:0 30px 70px rgba(0,0,0,.25); display:flex; flex-direction:column; align-items:center; gap:17px}
+.intro-card h1 {font-size:clamp(29px,5vw,47px); letter-spacing:-.045em; margin:0; line-height:1.12}
+.intro-card .lead {color:#c5d4e9; font-size:15px; line-height:1.55; margin:0}
+.intro-icon {height:80px; width:160px; display:flex; align-items:center; justify-content:center; gap:19px}
+.blue-block {height:38px;width:38px;background:#3b82f6;border-radius:5px;box-shadow:0 0 30px rgba(59,130,246,.35)}
+.red-block {height:33px;width:33px;background:#ef4444;border-radius:4px;transform:rotate(10deg)}
+.gold-dot {height:23px;width:23px;background:#facc15;border-radius:50%; box-shadow:0 0 28px rgba(250,204,21,.3)}
+.rules {display:flex; gap:9px; justify-content:center; flex-wrap:wrap; width:100%}
+.rules span {font-size:12px; padding:9px 11px; background:#223451; border:1px solid #38506f; border-radius:10px; color:#c5d4e9}
+.rules b {color:white}
+.difficulty-picker {display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:#bcd1ed;font-size:13px;font-weight:700;width:100%;margin-top:6px}
+#difficulty {width:100%; color:white; background:#0c182c; border:1px solid #557092; border-radius:11px; padding:13px 14px; font-size:15px}
+#start-button {width:100%;font-size:18px;padding:15px;margin-top:6px}
+.microcopy {font-size:11px;color:#8299ba;margin:0}
+/* Game HUD: anchored top; large hitboxes for buttons */
+#score-board,#timer-board,#obstacle-board,#combo-board {position:absolute;left:20px;pointer-events:none;z-index:2; background:rgba(24,37,58,.94);border:1px solid rgba(115,143,182,.35);border-radius:13px;box-shadow:0 7px 22px rgba(0,0,0,.16);}
+.hud-label {display:block; color:#a8bedb; font-size:10px; letter-spacing:.14em; font-weight:850; margin-bottom:4px}
+#score-board {top:18px; width:148px; padding:10px 14px; color:#f8fafc;font-size:25px;font-weight:850;line-height:1.1}
+#timer-board {top:94px; width:148px; padding:10px 14px; font-size:24px;font-weight:850;line-height:1.12}
+#timer-board small {font-size:13px;color:#a8bedb}
+#timer-track {display:block; width:100%;height:5px;background:#344761;border-radius:99px;margin-top:9px;overflow:hidden}
+#timer-progress {display:block;width:100%;height:100%;background:#6ab0ff;border-radius:99px;transition:width .12s linear,background-color .12s}
+#timer-board.urgent {border-color:#f87171;color:#fda4af}
+#timer-board.urgent #timer-progress {background:#fb7185}
+#obstacle-board {top:205px; width:148px; padding:10px 14px; font-size:23px;font-weight:850;color:#fda4af;line-height:1.1}
+#combo-board {top:281px; max-width:205px; padding:10px 14px;color:#fde68a;font-size:16px;font-weight:800;background:rgba(97,65,24,.94);border-color:rgba(250,204,21,.3)}
+#combo-board small {display:block;font-size:11px;color:#ffdf91;font-weight:500;margin-top:5px}
+#restart-button,#sound-button {position:absolute;right:20px;z-index:5;min-width:126px;font-size:13px;padding:11px 15px;backdrop-filter:blur(10px)}
+#restart-button {top:18px}
+#sound-button {top:70px;background:#253651;border:1px solid #5a7292}
+#sound-button:hover {background:#334764}
+/* Results */
+#end-screen {gap:12px;justify-content:flex-start; padding:34px 18px 50px;background:rgba(10,18,35,.97)}
+#end-screen h1 {margin:0; font-size:clamp(34px,5vw,58px);letter-spacing:-.045em}
+#end-screen p {margin:0; font-size:15px}
+#end-reason {color:#fda4af !important}
+#end-stats {color:#93c5fd;font-size:14px !important}
+.result-metrics {display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(94vw,650px);margin:8px 0}
+.metric {padding:16px;background:#1c2a43;border:1px solid #324a68;border-radius:16px;text-align:left}
+.metric strong {font-size:clamp(23px,3.5vw,34px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.metric small {font-size:13px;color:#a8bedb}
+#records, #test-report {width:min(94vw,650px);background:#1b2a40;border:1px solid #344763;border-radius:16px;padding:17px 19px;text-align:left}
+#records h2,#test-report h2 {font-size:16px;margin:0 0 12px;letter-spacing:-.02em}
+#record-list {padding-left:20px;margin:0;line-height:1.85;color:#d6e4f8;font-size:13px}
+.report-note {font-size:12px !important;line-height:1.5;color:#a8bedb}
+.report-scroll {overflow-x:auto; margin:14px 0 12px}
+#test-report table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+#test-report th,#test-report td {padding:10px 8px; border-bottom:1px solid #3c506d; text-align:center;font-variant-numeric:tabular-nums}
+#test-report th {font-weight:750;color:#9ec6ff}
+#export-csv-button {width:100%;background:#0f766e;padding:10px;font-size:13px}
+#export-csv-button:hover {background:#0d9488}
+.result-actions {width:min(94vw,650px);display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.result-actions button {flex:1;min-width:230px;font-size:14px;padding:14px}
+#change-difficulty-button {background:#40516b}
+#change-difficulty-button:hover {background:#516580}
+@media(max-width:570px) {
+  #score-board,#timer-board,#obstacle-board {left:10px;width:108px;padding:8px 10px;font-size:20px}
+  #score-board {top:10px}
+  #timer-board {top:71px}
+  #obstacle-board {top:166px}
+  #combo-board {left:10px;top:226px;font-size:12px;max-width:155px}
+  #restart-button,#sound-button {right:10px;min-width:112px;font-size:12px}
+  #restart-button {top:10px}
+  #sound-button {top:59px}
+  .intro-card {padding:26px 18px}
+  .result-metrics {gap:8px}
+  .metric {padding:12px}
+}
+@media(prefers-reduced-motion:reduce) {button{transition:none}}
+
+/* STEP 4-2: responsive HUD layout for narrow desktop browser windows.
+   Arrange HUD into two columns and place control buttons below it. */
+@media (max-width: 700px) {
+  #score-board, #timer-board, #obstacle-board, #combo-board {
+    width: calc((100% - 28px) / 2);
+    max-width: none;
+    min-width: 0;
+    left: 10px;
+    top: auto;
+    padding: 8px 11px;
+    font-size: 19px;
+    line-height: 1.15;
+    box-shadow: none;
+  }
+  #score-board, #timer-board { top: 10px; min-height: 55px; }
+  #timer-board { left: auto; right: 10px; }
+  #obstacle-board, #combo-board { top: 72px; min-height: 60px; }
+  #combo-board { left: auto; right: 10px; font-size: 13px; }
+  #combo-board small { font-size: 10px; margin-top: 2px; }
+  #restart-button, #sound-button {
+    top: 142px;
+    min-width: 0;
+    width: calc((100% - 28px) / 2);
+    padding: 9px 6px;
+    font-size: 12px;
+    z-index: 5;
+  }
+  #restart-button { left: 10px; right: auto; }
+  #sound-button { right: 10px; left: auto; }
+  .intro-card { width: min(100%, 540px); }
+  #start-screen, #end-screen { padding-inline: 12px; }
+  #records, #test-report, .result-metrics, .result-actions { width: min(100%, 650px); }
+  .result-actions button { min-width: min(100%, 230px); }
+}
+
+/* Short landscape windows: allow start/end views to scroll rather than clip content. */
+@media (max-height: 620px) {
+  #start-screen { justify-content: flex-start; }
+  .intro-card { padding-block: 18px; gap: 10px; }
+  .intro-icon { height: 44px; }
+  .blue-block { width: 28px; height: 28px; }
+  .red-block { width: 25px; height: 25px; }
+  .gold-dot { width: 17px; height: 17px; }
+  #end-screen { padding-block: 18px 30px; gap: 9px; }
+}
+
+@media (max-width: 390px) {
+  .intro-card { padding-inline: 14px; }
+  .eyebrow { font-size: 10px; }
+  #record-list { overflow-wrap: anywhere; }
+  #records, #test-report { padding: 13px; }
+  .metric { padding: 10px; }
+  .metric strong { font-size: 22px; }
+  .result-actions { flex-direction: column; }
+  .result-actions button { width: 100%; }
+}
+
+/* STEP 5-1: 안전/전쟁 모드 표시. 화면 효과만 있고 이동/점수 로직은 변경하지 않음 */
+#mode-board { position:absolute; left:20px; top:370px; z-index:2; width:205px;
+  padding:10px 14px; border-radius:13px; border:1px solid #397867;
+  background:rgba(19,55,49,.96); box-shadow:0 7px 22px rgba(0,0,0,.16);
+  pointer-events:none; color:#bbf7d0; }
+#mode-board .hud-label { color:#9bd9c0; }
+#mode-board strong { display:block; font-size:18px; }
+#mode-board small { display:block; margin-top:5px; font-size:11px; opacity:.8; }
+#mode-board.war { border-color:#b74b62; background:rgba(91,26,45,.96); color:#fecdd3; }
+#mode-board.war .hud-label { color:#fda4af; }
+#game.war-mode::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  box-shadow:inset 0 0 0 5px rgba(244,63,94,.58); }
+@media (max-width:700px) {
+  #mode-board { left:10px; right:10px; top:190px; width:auto; padding:8px 11px; }
+  #mode-board strong { font-size:15px; }
+  #mode-board small { font-size:10px; }
+}
+
+/* STEP 5-2: 보너스 잔액 및 종료 정산 정보 */
+#mode-board { min-height: 80px; }
+#bonus-status { line-height: 1.35; }
+#bonus-result { color:#fde68a !important; font-size:13px !important; line-height:1.5; }
+@media (max-width:700px) {
+  #mode-board { min-height: 69px; }
+  #bonus-status { font-size:10px; }
+}
+
+/* STEP 5-3: 위험도 가시화. 기존 모드 HUD 안에 표시하여 충돌 금지 영역 재사용. */
+#danger-status { color:#b6f5d2; font-weight:700; }
+#mode-board.war #danger-status { color:#ffc1ca; }
+
+
+/* STEP 5-4: 모든 브라우저에서 960x540의 동일한 게임 좌표를 유지합니다.
+   JS는 화면에 맞춘 CSS 스케일만 변경합니다. */
+html, body { width:100%; height:100%; overflow:hidden; }
+body { position:relative; background:#080f1f; }
+#game { position:absolute; left:50%; top:50%; width:960px; height:540px;
+  transform:translate(-50%, -50%) scale(var(--stage-scale, 1));
+  transform-origin:center center; overflow:hidden; border:1px solid #334155;
+  box-shadow:0 20px 100px rgba(0,0,0,.55); }
+#canvas { width:960px; height:540px; }
+/* 상단 HUD를 두 줄로 축약, 플레이 영역을 확보합니다. */
+#score-board, #timer-board, #obstacle-board, #combo-board {
+  top:12px; width:134px; left:auto; right:auto; min-height:65px;
+  padding:9px 12px; max-width:none; font-size:20px; box-shadow:none;
+}
+#score-board { left:14px; }
+#timer-board { left:159px; }
+#obstacle-board { left:304px; }
+#combo-board { left:449px; width:180px; font-size:14px; }
+#combo-board small {font-size:11px;}
+#mode-board, #mode-board.war { top:90px; left:14px; right:auto; width:590px;
+  min-height:0; padding:8px 13px; font-size:12px; }
+#mode-board strong {font-size:16px; display:inline-block; margin-right:12px;}
+#mode-board small {display:inline-block; margin-right:10px; font-size:11px;}
+#restart-button, #sound-button {left:auto; right:14px; top:12px; width:137px; min-width:0; padding:9px 11px; font-size:12px;}
+#sound-button {top:60px;}
+#feedback-layer {position:absolute; z-index:2; left:50%; top:157px; transform:translateX(-50%);
+  width:620px; text-align:center; pointer-events:none; font-weight:900; letter-spacing:.02em;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.8));}
+#feedback-primary {font-size:34px; color:#fff; min-height:42px; opacity:0;
+  text-shadow:0 2px 15px rgba(0,0,0,.9); }
+#feedback-secondary {font-size:19px; color:#facc15; min-height:26px; opacity:0;}
+#feedback-primary.active, #feedback-secondary.active {opacity:1; animation:feedback-pop .3s ease-out both;}
+#feedback-primary.war, #feedback-secondary.war {color:#fb7185;}
+#feedback-primary.safe, #feedback-secondary.safe {color:#86efac;}
+#feedback-primary.combo {color:#facc15;}
+@keyframes feedback-pop {0%{opacity:0;transform:translateY(8px) scale(.85)} 100%{opacity:1;transform:translateY(0) scale(1)}}
+/* STEP 5-4의 고정 좌표계가 아래 기존 미디어 쿼리의 HUD 배치를 덮어씁니다. */
+
+
+/* STEP 5-4.1: 960x540 고정 스테이지 내부에서 스크롤 없이 시작하기.
+   화면의 실제 크기가 아니라 스테이지 내부 540px 높이에 맞춘 레이아웃. */
+#start-screen {
+  padding: 10px 20px;
+  justify-content: center;
+  overflow-y: auto; /* 브라우저 확대 등 예외 환경에서는 접근성 유지 */
+}
+#start-screen .intro-card {
+  width: 830px; max-width: 100%;
+  padding: 16px 26px;
+  gap: 9px;
+  border-radius: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 14px 40px rgba(0,0,0,.22);
+}
+#start-screen .eyebrow {font-size: 10px; line-height: 1.15;}
+#start-screen .intro-icon {height: 40px; width: 140px; gap: 18px;}
+#start-screen .blue-block {height: 28px; width: 28px;}
+#start-screen .red-block {height: 25px; width: 25px;}
+#start-screen .gold-dot {height: 18px; width: 18px;}
+#start-screen .intro-card h1 {font-size: 32px; line-height: 1.1;}
+#start-screen .intro-card .lead {font-size: 13px; line-height: 1.4;}
+#start-screen .rules {gap: 6px; max-width: 760px;}
+#start-screen .rules span {padding: 7px 9px; font-size: 11px; line-height: 1.2;}
+#start-screen .difficulty-picker {margin-top: 1px; gap: 4px; font-size: 12px; max-width: 520px;}
+#start-screen #difficulty {padding: 8px 12px; font-size: 13px; border-radius: 9px;}
+#start-screen #start-button {width: min(100%,520px); margin-top: 1px; padding: 10px 16px; font-size: 15px; border-radius: 10px;}
+#start-screen .microcopy {font-size: 10px; line-height: 1.2;}
+
+
+/* STEP 5-4.2: 종료 요약과 재시작 버튼은 고정 960x540 화면 내에 항상 노출.
+   기록/통계는 접이식 영역으로 이동하며, 상세 내용만 내부 스크롤합니다. */
+#end-screen {
+  inset: 0;
+  padding: 16px 24px 14px;
+  gap: 10px;
+  justify-content: flex-start;
+  align-items: center;
+  overflow: hidden;
+}
+#end-screen .result-summary {
+  width: min(100%, 700px);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+#end-screen .eyebrow { font-size: 10px; line-height: 1.2; }
+#end-screen h1 { font-size: 36px; line-height: 1.04; margin: 1px 0; }
+#end-screen p { line-height: 1.2; font-size: 12px; }
+#end-stats { font-size: 12px !important; }
+#bonus-result { font-size: 12px !important; }
+#end-screen .result-metrics {
+  width: 100%;
+  max-width: 650px;
+  gap: 12px;
+  margin: 6px 0 3px;
+}
+#end-screen .metric { padding: 11px 17px; border-radius: 12px; }
+#end-screen .metric strong { font-size: 29px; line-height: 1.15; }
+#end-screen .result-actions {
+  width: 100%;
+  max-width: 650px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  gap: 10px;
+}
+#end-screen .result-actions button {
+  min-width: 0;
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 13px;
+}
+#result-details {
+  width: min(100%, 700px);
+  max-width: 700px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  border: 1px solid #3b506c;
+  border-radius: 12px;
+  background: #16243b;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+#result-details summary {
+  cursor: pointer;
+  flex: 0 0 auto;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #d9e7fb;
+}
+#result-details summary::-webkit-details-marker { display:none; }
+#result-details summary:focus-visible {outline: 2px solid #facc15; outline-offset: -2px;}
+#result-details[open] summary span { transform: rotate(180deg); }
+#result-details:not([open]) {flex: 0 0 auto;}
+#result-details .result-details-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#result-details:not([open]) .result-details-body {display: none;}
+#result-details #records, #result-details #test-report {
+  width: 100%;
+  max-width: 100%;
+  flex: 0 0 auto;
+  padding: 12px 14px;
+}
+#result-details #records h2, #result-details #test-report h2 {margin-bottom: 8px;}
+#result-details #record-list { line-height: 1.5; }
+#result-details .report-scroll { margin: 8px 0; }
+#result-details .report-note { font-size: 11px !important; }
+
+
+/* STEP 5-4.3: Safari/Chrome에서 접이식 통계의 하단이 잘리던 문제 수정.
+   스크롤 컨테이너를 details 하나로 통일하여 중첩된 flex/overflow 스크롤 제거. */
+#end-screen .result-actions {
+  grid-template-columns: 1fr 1fr 0.78fr;
+  gap: 8px;
+}
+#end-screen .result-actions button {
+  padding: 11px 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#end-screen #export-csv-button {
+  background: #0f766e;
+  font-size: 12px;
+}
+#end-screen #export-csv-button:hover {background:#0d9488;}
+#result-details {
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+#result-details summary {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #16243b;
+  border-bottom: 1px solid #344763;
+}
+#result-details .result-details-body {
+  display: block;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+  padding: 10px 12px 16px;
+}
+#result-details .result-details-body #records { margin-bottom: 10px; }
+#result-details:not([open]) {overflow:hidden;}
+#result-details:not([open]) .result-details-body {display:none;}
+
+/* STEP 5-5: 최소 전쟁 유지 시간 상태 표시 */
+#war-lock-status { color:#c4f8df; font-weight:800; font-variant-numeric:tabular-nums; }
+#mode-board.war #war-lock-status { color:#fef08a; }
+#mode-board.war #war-lock-status.locked { color:#fecaca; }
+
+
+/* STEP 5-7: keep feedback visible, reduce compositing-heavy filters/shadows. */
+#feedback-layer { filter:none; }
+#feedback-primary { text-shadow:0 1px 2px #07101f; }
+#game.war-mode::after { box-shadow:none; border:3px solid rgba(244,63,94,.58); }
+#game.low-effects #feedback-layer { display:none !important; }
+#game.low-effects.war-mode::after { border:0; }
+#perf-panel { position:absolute; z-index:7; right:14px; bottom:12px; display:flex; align-items:center; gap:8px;
+  padding:5px 8px; background:rgba(15,23,42,.93); color:#e2e8f0; font-size:11px;
+  border-radius:9px; border:1px solid #475569; pointer-events:auto; }
+#perf-text {min-width:156px; font-variant-numeric:tabular-nums;}
+#effect-button {padding:5px 8px; font-size:11px; background:#334155; border-radius:7px;}
+#effect-button:hover {background:#475569;}
+#performance-result {font-size:11px !important;color:#93c5fd!important;}
+
+
+/* STEP 6-1 — persistent meta economy / shop UI */
+#start-screen .intro-card { gap:8px; }
+.meta-bar { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; width:100%; }
+.meta-bar span { color:#dbeafe; background:#243753; padding:6px 9px; border-radius:8px; font-size:11px; }
+.meta-bar strong {color:#fde68a; font-variant-numeric:tabular-nums;}
+.start-actions {display:grid; grid-template-columns:minmax(0,2fr) minmax(112px,1fr); width:min(100%,520px); gap:8px;}
+#start-screen .start-actions #start-button {width:100%; margin:0;}
+.shop-open-button {background:#0f766e !important; border-color:#14b8a6 !important;}
+.shop-open-button:hover {background:#0d9488 !important;}
+#end-screen .result-actions {grid-template-columns:repeat(4,minmax(0,1fr));}
+#end-screen .result-actions button {white-space:normal;line-height:1.2;}
+#end-screen #economy-result {color:#fde68a; font-weight:750;}
+#end-screen #shield-result {color:#bfdbfe;}
+#shop-overlay {position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(7,13,27,.96);overflow:auto;}
+#shop-overlay[hidden]{display:none!important;}
+.shop-card {width:min(100%,570px);border-radius:18px;background:#1a2942;border:1px solid #50688b;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 45px rgba(0,0,0,.22);}
+.shop-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.shop-heading h2 {margin:5px 0 0;font-size:27px;}
+#shop-close-button {padding:8px 12px;background:#40516b;}
+.shop-wallet {display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:12px 14px;border:1px solid #395172;border-radius:10px;background:#122039;font-size:14px;}
+.shop-wallet strong {color:#fde68a;font-variant-numeric:tabular-nums;}
+.shop-product {display:flex;align-items:center;gap:15px;padding:13px;background:#243753;border:1px solid #3b5578;border-radius:12px;text-align:left;}
+.shop-symbol {font-size:39px;flex:0 0 52px;text-align:center;}
+.shop-product-info {flex:1;min-width:0;}
+.shop-product-info strong {font-size:17px;}
+.shop-product-info p {font-size:13px;line-height:1.5;color:#d5e4f7;margin:4px 0;}
+.shop-product-info small {font-size:11px;color:#afc7e6;}
+.shop-purchase {display:flex;justify-content:space-between;align-items:center;gap:16px;}
+.shop-purchase > strong {color:#facc15;font-size:23px;}
+.shop-purchase button {min-width:160px;}
+.shop-purchase button:disabled {opacity:.5;cursor:not-allowed;transform:none;}
+#shop-message {margin:0;min-height:22px;color:#d4fce1;font-size:12px;}
+.shop-footnote {font-size:11px;color:#a8bedb;line-height:1.5;margin:0;}
+@media(max-width:700px){#end-screen .result-actions{grid-template-columns:repeat(4,minmax(0,1fr));} #end-screen .result-actions button{font-size:11px;padding:8px 4px;min-width:0;}}
+
+/* 960×540 카드 내부에 재화 정보를 추가하면서도 시작 버튼이 가려지지 않도록 간격 절약 */
+#start-screen .intro-card{padding:13px 20px;gap:7px;}
+#start-screen .intro-icon{height:30px;}
+#start-screen .intro-card h1{font-size:30px;}
+#start-screen .intro-card .lead{font-size:12px;}
+#start-screen .rules span{padding:5px 7px;font-size:10px;}
+#start-screen .difficulty-picker{gap:3px;}
+#start-screen #difficulty{padding:7px 10px;}
+#start-screen .start-actions button{padding:8px 12px;font-size:13px;}
+#end-screen .result-summary{gap:5px;}
+#end-screen .result-summary p{font-size:11px;line-height:1.15;}
+#end-screen .result-summary h1{font-size:31px;}
+#end-screen .result-metrics{margin:3px 0;}
+#end-screen .metric{padding:8px 13px;}
+#end-screen .metric strong{font-size:25px;}
+#end-screen .result-actions{margin-top:3px;}
+#end-screen .result-actions button{padding:8px 4px;}
+
+/* STEP 6-3: avoid overlap of sound toggle and menu card. Game HUD position unchanged. */
+#game:has(#start-screen:not([hidden])) #sound-button,
+#game:has(#end-screen:not([hidden])) #sound-button { top:6px;right:10px;min-width:105px;width:auto;padding:6px 10px;font-size:11px;z-index:6;backdrop-filter:none; }
+/* Compact menu actions; no new vertical scrolling at 960x540. */
+#start-screen .intro-card { gap:5px; padding:10px 18px; }
+#start-screen .intro-icon {height:26px;}
+#start-screen .intro-card h1 {font-size:27px;}
+#start-screen .rules span {padding:4px 6px;font-size:9px;}
+#start-screen .difficulty-picker {margin-top:0;}
+#start-screen #difficulty {padding:6px 9px;}
+#start-screen .meta-bar span {padding:4px 7px;}
+.meta-actions {display:flex;gap:8px;justify-content:center;width:100%;}
+.meta-actions button {padding:6px 12px;font-size:11px;background:#31445e;border:1px solid #58708f;min-width:0;}
+.meta-actions button:hover {background:#415979;}
+.result-meta-actions {width:min(100%,700px); margin:1px auto;}
+#end-screen .result-summary {gap:4px;}
+#end-screen #record-announcement {font-size:12px; color:#fde68a; font-weight:800; padding:5px 9px;border-radius:8px; background:#3b2d18;max-width:100%;}
+#end-screen .result-actions button {padding:6px 4px;}
+.meta-overlay {position:absolute;inset:0;z-index:12;background:rgba(7,13,27,.96);display:grid;place-items:center;padding:16px;overflow:auto;}
+.meta-overlay[hidden]{display:none!important;}
+.meta-dialog {background:#192842;border:1px solid #50688b;border-radius:18px;width:min(100%,670px);max-height:100%;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px;}
+.meta-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.meta-heading h2 {font-size:20px;margin:0;}
+.meta-heading button {padding:5px 11px;background:#344761;}
+.meta-dialog h3 {font-size:14px;margin:5px 0 0;}
+.record-summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
+.record-cell {background:#273a55;border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:5px;}
+.record-cell span {font-size:10px;color:#a8bedb;}
+.record-cell strong {font-size:18px;color:#fff;}
+.achievements-list {display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.achievement-row {display:flex;align-items:center;gap:8px;background:#24344d;border:1px solid #415473;border-radius:9px;padding:9px;}
+.achievement-row.locked {opacity:.62;}
+.achievement-symbol {font-size:20px;}
+.achievement-row div {flex:1;display:flex;flex-direction:column;gap:3px;}
+.achievement-row strong {font-size:12px;}
+.achievement-row small,.achievement-state {font-size:10px;color:#b6c9e4;}
+.achievement-row.unlocked .achievement-state {color:#86efac;}
+.meta-note {font-size:11px;color:#a8bedb;line-height:1.5;margin:0;}
+.reset-actions {display:flex;flex-direction:column;gap:9px;}
+.reset-actions button {background:#31445e;border:1px solid #6a7790;text-align:left;font-size:13px;}
+#reset-all {background:#71343e;border-color:#b25766;}
+#reset-message {min-height:1em;color:#86efac;font-size:12px;}
+@media (max-width:600px) {.achievements-list{grid-template-columns:1fr}.record-summary{grid-template-columns:repeat(2,1fr)}}
+
+
+/* STEP 6-4.2 — HUD 가독성 개선: 기존 960×540 좌표계와 기능 유지 */
+#score-board, #timer-board, #obstacle-board, #combo-board {
+  background:rgba(13,25,46,.95);
+  border:1px solid #3b536f;
+  border-top:2px solid #537396;
+  border-radius:11px;
+}
+#score-board { border-top-color:#60a5fa; color:#f8fafc; }
+#timer-board { border-top-color:#38bdf8; }
+#obstacle-board { border-top-color:#fb7185; }
+#combo-board { background:rgba(55,39,28,.95); border-color:#725a34; border-top-color:#facc15; color:#fde68a; }
+#score-board .hud-label, #timer-board .hud-label, #obstacle-board .hud-label, #combo-board .hud-label {
+  color:#b6c9e4; letter-spacing:.12em; font-size:10px;
+}
+#timer-progress { transition:width .12s linear; }
+#mode-board, #mode-board.war {
+  top:90px; left:14px; width:590px;
+  border-radius:11px; border:1px solid #2d8075;
+  border-left:4px solid #34d399;
+  padding:8px 12px 13px;
+  background:rgba(12,40,46,.96);
+  color:#d1fae5;
+  box-shadow:none;
+  transition:background-color .16s ease,border-color .16s ease;
+}
+#mode-board.war { background:rgba(62,24,37,.96); border-color:#f87171; border-left-color:#fb7185; color:#ffe4e6; }
+#mode-board .hud-label { color:#a5d6ca; font-size:9px; margin-bottom:3px; }
+#mode-board.war .hud-label { color:#fecdd3; }
+#mode-board strong { display:block; margin:0 0 3px; font-size:17px; line-height:1.1; }
+#mode-board small { display:inline-block; margin:0 11px 0 0; font-size:11px; line-height:1.4; opacity:1; }
+#bonus-status { font-weight:800; color:#d1fae5; }
+#mode-board.war #bonus-status { color:#fde68a; }
+#danger-status {color:#a9e2cc; font-weight:650;}
+#mode-board.war #danger-status { color:#ffc0c8; }
+#mode-board #war-lock-status { display:block; margin-top:3px; font-weight:750; font-size:10px; }
+#mode-board::after {
+  content:"";position:absolute;bottom:0;left:0;width:var(--risk-fill,0%);height:3px;
+  background:#34d399; border-radius:0 0 4px 4px;transition:width .15s linear;
+}
+#mode-board.war::after { background:#fb7185; }
+#game.war-mode::after { border:2px solid rgba(251,113,133,.5); }
+#feedback-layer {top:201px;} /* Original 173px + 28px: centered, just below the mode card */
+#feedback-primary {font-size:31px;}
+#feedback-secondary {font-size:17px;}
+/* 정보 표시와 조작 버튼의 클릭 이벤트는 기존대로 유지 */
+
+/* STEP 6-4.3.1 — 시작 화면: 핵심 규칙과 행동 버튼에 시선 집중. 게임 플레이 HUD는 변경하지 않음. */
+#start-screen { background:radial-gradient(ellipse at 50% 40%, rgba(43,91,165,.16), transparent 60%), #091426; }
+#start-screen .intro-card {
+  width:830px; max-width:100%;
+  padding:18px 28px;
+  gap:10px;
+  background:#17243a;
+  border:1px solid #466080;
+  border-radius:18px;
+  box-shadow:0 16px 48px rgba(0,0,0,.22);
+}
+#start-screen .intro-card h1 {font-size:32px;letter-spacing:-.035em;}
+#start-screen .intro-icon {height:35px;}
+#start-screen .eyebrow {letter-spacing:.13em;}
+#start-screen .rules {gap:8px;max-width:100%;margin-top:2px;}
+#start-screen .rules span {
+  border-radius:8px;background:#223550;border:1px solid #3c5575;
+  font-size:11px;padding:7px 12px;
+}
+#start-screen .mode-guide {
+  margin:0;max-width:730px;color:#bdcfe8;font-size:11px;line-height:1.5;
+  text-align:center;
+}
+#start-screen .mode-guide strong {color:#fda4af;font-weight:800;}
+#start-screen .difficulty-picker {width:min(100%,580px);max-width:none;margin-top:0;gap:5px;font-size:12px;}
+#start-screen #difficulty {background:#101d32;border-color:#59718f;padding:9px 12px;font-size:13px;}
+#start-screen .meta-bar {width:100%;gap:8px;}
+#start-screen .meta-bar span {padding:7px 12px;border:1px solid #3c526e;background:#21324c;font-size:12px;}
+#start-screen .start-actions {width:min(100%,580px);grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:10px;}
+#start-screen .start-actions button {padding:11px 12px;font-size:15px;border-radius:10px;}
+#start-screen .meta-actions {gap:10px;}
+#start-screen .meta-actions button {background:transparent;border:1px solid #465d7b;color:#bfcfe4;font-size:11px;padding:6px 12px;}
+#start-screen .microcopy {display:none;}
+/* 카드의 바깥에 위치한 사운드 버튼과 간섭하지 않도록 유지 */
+#game:has(#start-screen:not([hidden])) #sound-button {right:10px;top:6px;}
+
+
+/* STEP 6-4.3.2 — Shop and personal records: consistent hierarchy / 960x540 fit.
+   Purely presentational: game logic, storage, prices and hitboxes unchanged. */
+#shop-overlay, #achievements-overlay {
+  background:rgba(6,13,26,.97);
+  padding:14px;
+  overflow:hidden;
+  align-items:center;
+  justify-items:center;
+}
+#shop-overlay .shop-card,
+#achievements-overlay .meta-dialog {
+  width:min(100%,650px);
+  max-height:100%;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border:1px solid #3a536f;
+  border-radius:16px;
+  background:#15243b;
+  box-shadow:0 16px 44px rgba(0,0,0,.27);
+  scrollbar-width:thin;
+  scrollbar-color:#506b8f #17263b;
+}
+#shop-overlay .shop-card {gap:10px;padding:16px 18px;}
+#achievements-overlay .meta-dialog {gap:9px;padding:16px 18px;}
+#shop-overlay .shop-heading,
+#achievements-overlay .meta-heading {
+  position:relative;
+  align-items:center;
+  padding-bottom:10px;
+  border-bottom:1px solid #354c68;
+}
+#shop-overlay .shop-heading h2 {font-size:24px;letter-spacing:-.035em;margin:2px 0 0;}
+#shop-overlay .shop-heading .eyebrow {font-size:10px;color:#94bfff;}
+#achievements-overlay .meta-heading h2 {font-size:19px;letter-spacing:-.02em;}
+#shop-close-button, #achievements-close {
+  flex:0 0 auto;
+  min-width:35px;
+  min-height:35px;
+  padding:5px 10px;
+  background:#263a54;
+  border:1px solid #47617e;
+  border-radius:9px;
+}
+#shop-close-button:hover, #achievements-close:hover {background:#35506e;}
+#shop-overlay .shop-wallet {
+  gap:8px;
+  padding:10px 12px;
+  background:#1d314b;
+  border:1px solid #3d5777;
+  border-radius:10px;
+  color:#dce8f7;
+  font-size:12px;
+}
+#shop-overlay .shop-wallet strong {font-size:16px;color:#fde68a;}
+#shop-overlay .shop-product {
+  gap:12px;
+  background:#1b2e49;
+  border:1px solid #395678;
+  border-radius:12px;
+  padding:13px 14px;
+}
+#shop-overlay .shop-symbol {
+  display:grid;
+  place-items:center;
+  flex:0 0 56px;
+  width:56px;
+  height:56px;
+  font-size:30px;
+  line-height:1;
+  border-radius:12px;
+  background:#233e59;
+  border:1px solid #466988;
+}
+#shop-overlay .shop-product-info strong {font-size:16px;letter-spacing:-.02em;}
+#shop-overlay .shop-product-info p {font-size:12px;margin:4px 0;color:#d6e5f7;}
+#shop-overlay .shop-product-info small {display:block;font-size:10px;line-height:1.5;color:#a4bad7;}
+#shop-overlay .shop-purchase {
+  background:#142238;
+  border:1px solid #344d6b;
+  border-radius:11px;
+  padding:10px 12px;
+}
+#shop-overlay .shop-purchase > strong {font-size:21px;white-space:nowrap;}
+#shop-overlay .shop-purchase button {min-width:150px;font-size:13px;padding:10px 12px;}
+#shop-overlay #shop-message {font-size:11px;line-height:1.45;min-height:0;}
+#shop-overlay .shop-footnote {font-size:10px;color:#93a9c7;}
+#achievements-overlay .record-summary {gap:9px;grid-template-columns:repeat(4,minmax(0,1fr));}
+#achievements-overlay .record-cell {
+  background:#1f3450;
+  border:1px solid #395674;
+  border-top:2px solid #60a5fa;
+  border-radius:10px;
+  padding:10px;
+  min-width:0;
+  gap:4px;
+}
+#achievements-overlay .record-cell span {font-size:10px;color:#abc2df;}
+#achievements-overlay .record-cell strong {font-size:18px;white-space:nowrap;}
+#achievements-overlay .meta-dialog h3 {
+  font-size:12px;
+  letter-spacing:.08em;
+  color:#a9c7ec;
+  margin:2px 0 0;
+}
+#achievements-overlay .achievements-list {grid-template-columns:1fr 1fr;gap:8px;}
+#achievements-overlay .achievement-row {
+  padding:10px 11px;
+  min-height:61px;
+  border:1px solid #3b5574;
+  border-radius:10px;
+  background:#1e304a;
+  gap:9px;
+}
+#achievements-overlay .achievement-row.unlocked {
+  border-color:#3a826a;
+  background:#173b3a;
+}
+#achievements-overlay .achievement-row.locked {opacity:1;}
+#achievements-overlay .achievement-row.locked .achievement-symbol,
+#achievements-overlay .achievement-row.locked .achievement-state {opacity:.6;}
+#achievements-overlay .achievement-symbol {font-size:20px;flex:0 0 23px;}
+#achievements-overlay .achievement-row strong {font-size:12px;color:#e7efff;}
+#achievements-overlay .achievement-row small {font-size:10px;color:#abc0da;line-height:1.35;}
+#achievements-overlay .achievement-state {
+  font-size:10px;
+  white-space:nowrap;
+  color:#9eb2d0;
+  padding:3px 6px;
+  border-radius:7px;
+  background:rgba(12,23,41,.5);
+}
+#achievements-overlay .achievement-row.unlocked .achievement-state {color:#86efac;}
+#achievements-overlay .meta-note {color:#8fa8c8;font-size:10px;}
+@media (max-width:620px) {
+  #shop-overlay .shop-card, #achievements-overlay .meta-dialog {padding:13px;}
+  #achievements-overlay .record-summary {grid-template-columns:repeat(2,minmax(0,1fr));}
+  #achievements-overlay .achievements-list {grid-template-columns:1fr;}
+  #achievements-overlay .record-cell strong {font-size:16px;}
+}
+
+/* STEP 6-4.3.2.1 — Clip the mode risk meter to the card's rounded corners.
+   Prevent the full 100% danger progress indicator from protruding at the right edge. */
+#mode-board {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+
+/* STEP 6-4.3.3 — Result screen: single hierarchy, fixed-stage safe layout.
+   Keep all existing identifiers, game calculations, CSV and detail scrolling. */
+#end-screen {
+  padding:13px 22px 14px;
+  gap:9px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(37,99,235,.11),transparent 58%),#0c1629;
+}
+#end-screen .result-summary {
+  width:min(100%,670px);
+  gap:6px;
+}
+#end-screen .eyebrow {font-size:10px;color:#94b8e8;letter-spacing:.13em;}
+#end-screen #end-title {font-size:29px;line-height:1.08;letter-spacing:-.035em;}
+#end-screen #end-reason {font-size:11px;color:#ed9cae !important;line-height:1.35;}
+#end-screen #end-stats {font-size:11px!important;color:#adc2df;line-height:1.3;}
+#end-screen .result-metrics {
+  width:100%;max-width:100%;gap:9px;margin:5px 0 0;
+  grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
+}
+#end-screen .metric {
+  border-radius:11px;min-width:0;text-align:left;
+  padding:10px 14px;
+  background:#14243b;border:1px solid #39516d;border-top:2px solid #54769e;
+}
+#end-screen .metric:first-child {border-top-color:#60a5fa;background:#152943;}
+#end-screen .metric:last-child {border-top-color:#facc15;}
+#end-screen .metric .hud-label {display:block;font-size:10px;color:#a8c1e0;letter-spacing:.12em;margin-bottom:3px;}
+#end-screen .metric strong {font-size:29px;line-height:1.08;color:#f8fafc;font-variant-numeric:tabular-nums;}
+#end-screen .metric small {font-size:12px;color:#b7c8df;}
+#end-screen .result-rewards {
+  width:100%;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;
+  padding:9px 12px;border-radius:10px;background:#132138;border:1px solid #2d4260;
+  text-align:left;min-width:0;
+}
+#end-screen .result-rewards p {font-size:11px!important;line-height:1.5!important;overflow-wrap:anywhere;}
+#end-screen #economy-result {grid-column:1/-1;color:#f9d97b;font-weight:750;}
+#end-screen #bonus-result {color:#bad5fc!important;font-weight:500;}
+#end-screen #shield-result {color:#aac6e3;font-weight:500;}
+#end-screen #record-announcement {
+  margin:0;padding:5px 10px;font-size:11px;color:#fde68a;
+  border:1px solid #79622b;border-radius:9px;background:#332b1c;
+}
+#end-screen .result-actions {
+  display:grid;grid-template-columns:1.35fr 1fr 1fr 0.75fr;
+  gap:7px;width:100%;max-width:100%;margin:3px 0 0;
+}
+#end-screen .result-actions button {
+  min-width:0;width:100%;padding:9px 6px;font-size:11px;
+  line-height:1.25;white-space:normal;border-radius:9px;
+  background:#253b57;border:1px solid #45627f;
+}
+#end-screen #play-again-button {background:#2563eb;border-color:#4386ff;font-weight:850;color:#fff;}
+#end-screen #play-again-button:hover {background:#1d4ed8;}
+#end-screen #export-csv-button {background:#1d4550;border-color:#377a83;}
+#end-screen #export-csv-button:hover {background:#23606b;}
+#end-screen #shop-end-button {background:#1a5350!important;border-color:#2e8f83!important;}
+#end-screen .result-meta-actions {gap:8px;margin:1px 0 0;width:100%;}
+#end-screen .result-meta-actions button {
+  flex:1;min-width:0;padding:7px 10px;font-size:11px;border-radius:9px;
+  background:#1d304b;border:1px solid #395471;color:#d5e4fa;
+}
+#end-screen #result-details {
+  width:min(100%,670px);max-width:670px;
+  margin:0;border-radius:10px;background:#132138;border-color:#314866;
+}
+#end-screen #result-details summary {
+  padding:11px 14px;font-size:12px;color:#c5d7f0;background:#14233a;border-color:#314866;
+}
+#end-screen #result-details summary span {transition:transform .15s ease;}
+#end-screen #result-details[open] summary {border-bottom:1px solid #36516e;}
+#end-screen #result-details .result-details-body {padding:10px 12px 15px;}
+@media(max-width:620px) {
+  #end-screen .result-rewards {grid-template-columns:1fr;padding:7px 10px;}
+  #end-screen #economy-result {grid-column:1;}
+  #end-screen .result-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+
+/* STEP 6-5.2: 처음 방문 안내는 메인 화면 위에 표시하고, 게임 HUD와 분리 */
+#start-screen .meta-actions { flex-wrap:nowrap; }
+#start-screen #help-start-button { border-color:#5787b3; color:#dbeafe; background:#203c5b; }
+#help-overlay {position:absolute;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;
+  background:rgba(4,12,27,.97);padding:18px;overflow-y:auto;}
+#help-overlay[hidden] {display:none!important;}
+.help-dialog {width:min(100%,650px);max-height:100%;overflow-y:auto;padding:19px 23px 16px;
+  background:#17263d;border:1px solid #4c6889;border-radius:16px;box-shadow:0 18px 45px rgba(0,0,0,.32);}
+.help-head {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+#help-close-button {background:#293e58;border:1px solid #4c6787;padding:5px 11px;font-size:15px;}
+.help-dialog h2 {margin:4px 0 4px;font-size:23px;letter-spacing:-.035em;}
+#help-intro {font-size:12px;line-height:1.4;color:#b7c9e2;margin:0 0 9px;}
+.help-steps {display:grid;gap:7px;}
+.help-step {display:flex;gap:12px;align-items:flex-start;background:#1e344e;border:1px solid #37516d;
+  border-radius:10px;padding:8px 11px;text-align:left;}
+.help-number {font-size:13px;line-height:1.35;font-weight:850;color:#8fc6ff;}
+.help-step strong {font-size:13px;color:#f1f7ff;}
+.help-step p {font-size:11px;line-height:1.4;color:#b9cde8;margin:3px 0 0;}
+.help-warning {border-left:3px solid #fb7185;background:#432b3a;color:#ffe0e4;
+  font-size:11px;line-height:1.45;padding:7px 10px;margin:9px 0;}
+#help-done-button {display:block;width:100%;border-radius:9px;padding:10px 14px;font-size:13px;}
+.help-footnote {color:#819ab8;text-align:center;font-size:10px;margin:8px 0 0;}
+@media(max-height:500px){.help-dialog {padding:10px 15px;} .help-dialog h2 {font-size:18px;} .help-step {padding:5px 9px;}}
+
+/* STEP 6-5.3: BGM 테스트. 기존 사운드 설정과 별도 조작. */
+#bgm-button { position:absolute; z-index:7; right:14px; top:102px; width:137px;
+  min-width:0; padding:9px 11px; font-size:12px; color:#dbeafe;
+  background:#253651; border:1px solid #5a7292; }
+#bgm-button[aria-pressed="true"] { background:#1c4562; border-color:#67b5d8; color:#e0f2fe; }
+#game:has(#start-screen:not([hidden])) #bgm-button,
+#game:has(#end-screen:not([hidden])) #bgm-button {
+  top:6px; right:130px; width:auto; min-width:98px;
+  padding:6px 10px; font-size:11px; }
+
+/* STEP 6-5.4 · Color identity intro.
+   자극적인 전체 화면 점멸 대신 고정된 어두운 배경 위에서 3색 도형만 전환합니다. */
+#color-intro {
+  position:absolute; inset:0; z-index:40; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at 50% 46%, #182944 0%, #0a1326 58%, #07101d 100%);
+  isolation:isolate;
+}
+#color-intro[hidden] {display:none!important;}
+.intro-scanlines {position:absolute;inset:0;pointer-events:none;opacity:.16;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 7px,rgba(135,169,209,.18) 8px);}
+#color-intro::before {
+  content:"";position:absolute;inset:22px;border:1px solid rgba(132,162,200,.16);
+  border-radius:15px;pointer-events:none;
+}
+.intro-sequence {display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;gap:9px;text-align:center;transform:translateY(-7px);}
+.intro-symbol {width:70px;height:70px;transition:background-color .14s,border-color .14s;
+  box-shadow:0 0 22px currentColor; animation:intro-object-in .4s ease-out both;}
+.intro-symbol.blue {background:#2563eb;border:3px solid #93c5fd;border-radius:11px;color:rgba(37,99,235,.33);}
+.intro-symbol.yellow {width:53px;height:53px;margin:8.5px 0;transform:rotate(45deg);
+  background:#facc15;border:3px solid #fff4b0;border-radius:5px;color:rgba(250,204,21,.32);}
+.intro-symbol.red {background:#b91c1c;border:3px solid #fda4af;border-radius:11px;color:rgba(251,113,133,.33);
+  position:relative;}
+.intro-symbol.red::after {content:"";position:absolute;inset:18px;background:
+  linear-gradient(45deg,transparent 44%,#ffe4e6 45%,#ffe4e6 55%,transparent 56%),
+  linear-gradient(-45deg,transparent 44%,#ffe4e6 45%,#ffe4e6 55%,transparent 56%);}
+.intro-symbol.logo {width:55px;height:55px;background:#2563eb;color:#2563eb;
+  border:2px solid #93c5fd;border-radius:10px;box-shadow:0 0 0 8px rgba(37,99,235,.09),0 0 26px rgba(59,130,246,.38);}
+.intro-word {font-family:inherit;font-size:clamp(43px,6vw,70px);font-weight:900;letter-spacing:.13em;
+  line-height:1.15;color:#f8fafc;text-shadow:0 3px 20px rgba(0,0,0,.4);
+  animation:intro-word-in .35s ease-out both;}
+.intro-word.blue {color:#b9d6ff;}
+.intro-word.yellow {color:#fef08a;}
+.intro-word.red {color:#fecdd3;}
+.intro-word.logo {font-size:clamp(32px,5vw,54px);letter-spacing:.06em;white-space:nowrap;}
+.intro-sub {font-size:12px;letter-spacing:.25em;font-weight:700;color:#8ea9c8;}
+#intro-skip {position:absolute;top:18px;right:20px;background:rgba(20,37,59,.8);
+  border:1px solid #57718e;color:#dce9ff;border-radius:9px;font-size:12px;padding:9px 15px;z-index:2;}
+@keyframes intro-word-in {from{opacity:0;transform:translateY(11px) scale(.98)}
+  to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes intro-object-in {from{opacity:0;filter:brightness(.7)}
+  to{opacity:1;filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce) {
+  #color-intro * {animation:none!important;transition:none!important;}
+}
+
+/* 인트로 재생 중 다른 버튼을 누르지 않도록 최상단에 표시 */
+
+
+/* REDESIGN 01 — Flat 3-color arcade title screen. All previous gameplay and result styles are retained. */
+:root {--menu-ink:#101318;--menu-paper:#F2F0E8;--menu-blue:#3976FF;--menu-yellow:#F5CF37;--menu-red:#F05252;}
+#start-screen, #start-screen * {box-sizing:border-box;}
+#start-screen {
+  position:absolute;inset:0;z-index:3;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  width:100%;height:100%;overflow:hidden;margin:0;padding:clamp(26px,4.2vw,58px) clamp(22px,5vw,86px) clamp(22px,3.7vw,49px);
+  font-family:'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif;
+  text-align:left;color:var(--menu-paper);background:var(--menu-ink);border-radius:0;
+  box-shadow:none;isolation:isolate;
+}
+#menu-demo-canvas {display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:1;}
+#start-screen .menu-grid-mark {position:absolute;inset:18px;z-index:1;pointer-events:none;border:1px solid rgba(242,240,232,.12);}
+#start-screen .menu-topbar,
+#start-screen .menu-main,
+#start-screen .menu-footer {position:relative;z-index:2;width:100%;margin:0 auto;max-width:1600px;}
+#start-screen .menu-topbar {display:flex;align-items:start;justify-content:space-between;gap:20px;}
+#start-screen .menu-brand {display:flex;align-items:center;gap:12px;font-size:clamp(14px,1.5vw,19px);letter-spacing:.07em;font-weight:700;}
+#start-screen .menu-brand-mark {display:block;width:15px;height:15px;background:var(--menu-blue);}
+#start-screen .menu-brand-separator {color:var(--menu-blue);margin:0 4px;}
+#start-screen .menu-best {display:flex;align-items:baseline;gap:12px;font-size:10px;letter-spacing:.12em;color:#8F969B;white-space:nowrap;}
+#start-screen .menu-best strong {font-size:clamp(16px,1.7vw,23px);font-variant-numeric:tabular-nums;color:var(--menu-paper);font-weight:700;letter-spacing:0;}
+#start-screen .menu-main {display:flex;align-items:center;justify-content:center;min-height:0;}
+#start-screen .menu-hero {width:min(95%,890px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;transform:translateY(-1.5%);}
+#start-screen .menu-eyebrow {display:flex;align-items:center;gap:9px;font-size:clamp(10px,1vw,12px);line-height:1.3;font-weight:600;letter-spacing:.22em;color:#BCC2C4;margin:0 0 17px;}
+#start-screen .menu-eyebrow-line {display:inline-block;width:25px;height:2px;background:var(--menu-blue);}
+#start-screen .menu-hero h1 {font-size:clamp(50px,8.2vw,114px);font-weight:700;letter-spacing:-.072em;line-height:.89;margin:0;color:var(--menu-paper);text-align:center;white-space:nowrap;text-shadow:none;}
+#start-screen .menu-title-second {display:block;letter-spacing:-.082em;}
+#start-screen .menu-title-period {color:var(--menu-blue);}
+#start-screen .menu-tagline {font-size:clamp(11px,1.2vw,15px);font-weight:600;letter-spacing:.19em;color:var(--menu-paper);margin:21px 0 32px;}
+#start-screen .menu-tagline span {color:var(--menu-red);}
+#start-screen .menu-start-row {display:flex;align-items:stretch;justify-content:center;gap:0;width:min(100%,430px);height:65px;}
+#start-screen .difficulty-picker {flex:0 0 143px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;width:143px;max-width:143px;height:65px;padding:8px 15px 8px 17px;margin:0;background:#181D22;border:1px solid #51565A;border-right:none; border-radius:0;color:#929A9D;text-align:left;font-size:10px;letter-spacing:.09em;font-weight:700;}
+#start-screen .difficulty-picker > span {display:block;line-height:1;}
+#start-screen #difficulty {display:block;appearance:auto;cursor:pointer;width:100%;max-width:none;padding:0 3px 0 0;margin:0;border:none;border-radius:0;color:var(--menu-paper);background:transparent;font-size:16px;font-weight:700;line-height:1.6;letter-spacing:0;}
+#start-screen #difficulty option {background:#101318;color:white;}
+#start-screen #start-button {display:flex;align-items:center;justify-content:space-between;gap:20px;flex:1;width:auto;max-width:none;min-width:0;height:65px;padding:0 20px;margin:0;border:0;border-radius:0;background:var(--menu-blue);color:white;font-size:clamp(15px,1.5vw,19px);font-weight:700;letter-spacing:.02em;transition:background .12s ease, transform .12s ease;}
+#start-screen #start-button:hover {background:#2463ef;transform:none;}
+#start-screen #start-button:active {background:#2058da;transform:translateY(1px);}
+#start-screen .menu-controls {display:flex;align-items:center;justify-content:center;gap:9px;font-size:10px;letter-spacing:.12em;font-weight:600;color:#9DA4AA;margin:18px 0 0;}
+#start-screen .control-key {color:#E2E4E5;}
+#start-screen .menu-control-dot {width:3px;height:3px;background:#79828b;margin:0 5px;}
+#start-screen .menu-footer {display:flex;align-items:end;justify-content:space-between;gap:22px;border-top:1px solid #3B4145;padding-top:18px;}
+#start-screen .menu-links {display:flex;align-items:center;gap:clamp(12px,2.4vw,38px);flex-wrap:wrap;}
+#start-screen .menu-links button {min-width:0;width:auto;flex:none;display:inline-block;margin:0;padding:3px 0;border:0;border-radius:0;background:transparent;color:#CAD0D1;font-size:11px;font-weight:700;letter-spacing:.075em;line-height:1.4;box-shadow:none;}
+#start-screen .menu-links button:hover {background:transparent;color:var(--menu-yellow);transform:none;}
+#start-screen .menu-wallet {display:flex;align-items:baseline;justify-content:flex-end;gap:22px;color:#899198;white-space:nowrap;font-size:10px;letter-spacing:.08em;}
+#start-screen .menu-wallet strong {margin-left:5px;color:var(--menu-paper);font-size:13px;font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums;}
+#start-screen .menu-wallet-muted {color:#899198;}
+#start-screen .menu-corner {position:absolute;width:6px;height:6px;z-index:1;background:var(--menu-paper);opacity:.44;pointer-events:none;}
+#start-screen .menu-corner-tl {top:17px;left:17px;}
+#start-screen .menu-corner-tr {top:17px;right:17px;}
+#start-screen .menu-corner-bl {bottom:17px;left:17px;}
+#start-screen .menu-corner-br {bottom:17px;right:17px;}
+/* Audio controls are useful, but should not compete with the title screen. */
+#game:has(#start-screen:not([hidden])) #sound-button,
+#game:has(#start-screen:not([hidden])) #bgm-button {position:absolute;top:auto;bottom:78px;right:auto;z-index:6;min-width:0;width:auto;border:0;border-radius:0;background:transparent;color:#C3C9D0;padding:5px 7px;font-size:10px;letter-spacing:.06em;line-height:1;box-shadow:none;backdrop-filter:none;}
+#game:has(#start-screen:not([hidden])) #sound-button {right:clamp(90px,12vw,176px);}
+#game:has(#start-screen:not([hidden])) #bgm-button {right:clamp(18px,4vw,76px);}
+#game:has(#start-screen:not([hidden])) #sound-button:hover,
+#game:has(#start-screen:not([hidden])) #bgm-button:hover {color:white;transform:none;background:transparent;}
+@media(max-width:750px) {
+  #start-screen {padding:26px 26px 26px;}
+  #start-screen .menu-topbar {gap:10px;}
+  #start-screen .menu-hero {width:100%;}
+  #start-screen .menu-hero h1 {font-size:clamp(43px,10vw,75px);}
+  #start-screen .menu-eyebrow {font-size:9px;letter-spacing:.15em;}
+  #start-screen .menu-footer {flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-top:12px;}
+  #start-screen .menu-links {justify-content:center;gap:18px;}
+  #start-screen .menu-wallet {justify-content:center;}
+  #game:has(#start-screen:not([hidden])) #sound-button,
+  #game:has(#start-screen:not([hidden])) #bgm-button {bottom:114px;}
+}
+@media(max-height:620px) {
+  #start-screen {padding-top:19px;padding-bottom:19px;}
+  #start-screen .menu-eyebrow {margin-bottom:9px;}
+  #start-screen .menu-hero h1 {font-size:clamp(38px,7vw,84px);}
+  #start-screen .menu-tagline {margin:12px 0 17px;}
+  #start-screen .menu-start-row, #start-screen #start-button, #start-screen .difficulty-picker {height:53px;}
+  #start-screen .menu-controls {margin-top:10px;}
+  #start-screen .menu-footer {padding-top:10px;}
+}
+@media(max-width:500px) {
+  #start-screen .menu-best {flex-direction:column;align-items:end;gap:0;font-size:9px;}
+  #start-screen .menu-hero h1 {font-size:clamp(37px,10.5vw,51px);}
+  #start-screen .difficulty-picker {flex-basis:120px;width:120px;}
+  #start-screen .menu-links button {font-size:10px;}
+  #start-screen .menu-controls {gap:5px;font-size:9px;letter-spacing:.06em;}
+  #start-screen .menu-wallet {font-size:9px;}
+  #game:has(#start-screen:not([hidden])) #sound-button,
+  #game:has(#start-screen:not([hidden])) #bgm-button {bottom:117px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  #start-screen #start-button {transition:none;}
+}
+
+/* REDESIGN 01: higher-specificity cleanup for legacy menu button and sound styles. */
+#start-screen .menu-links #help-start-button,
+#start-screen .menu-links #achievements-start-button,
+#start-screen .menu-links #shop-start-button,
+#start-screen .menu-links #settings-start-button {
+  color:#C9CFD0 !important;background:transparent !important;border:0 !important;
+  box-shadow:none !important;border-radius:0 !important;opacity:1;
+}
+#start-screen .menu-links #help-start-button:hover,
+#start-screen .menu-links #achievements-start-button:hover,
+#start-screen .menu-links #shop-start-button:hover,
+#start-screen .menu-links #settings-start-button:hover {color:var(--menu-yellow) !important;}
+#game:has(#start-screen:not([hidden])) #sound-button,
+#game:has(#start-screen:not([hidden])) #bgm-button {font-size:0 !important;}
+#game:has(#start-screen:not([hidden])) #sound-button::after,
+#game:has(#start-screen:not([hidden])) #bgm-button::after {font-size:10px;letter-spacing:.07em;}
+#game:has(#start-screen:not([hidden])) #sound-button[aria-pressed="true"]::after {content:"SOUND ON";}
+#game:has(#start-screen:not([hidden])) #sound-button[aria-pressed="false"]::after {content:"SOUND OFF";}
+#game:has(#start-screen:not([hidden])) #bgm-button[aria-pressed="true"]::after {content:"MUSIC ON";}
+#game:has(#start-screen:not([hidden])) #bgm-button[aria-pressed="false"]::after {content:"MUSIC OFF";}
+#game:has(#start-screen:not([hidden])) #start-button:focus-visible,
+#game:has(#start-screen:not([hidden])) #difficulty:focus-visible,
+#game:has(#start-screen:not([hidden])) .menu-links button:focus-visible {outline:2px solid var(--menu-paper);outline-offset:3px;}
+/* Carry the same visual grammar through the existing 2.7-second landing animation. */
+#color-intro {background:#101318;}
+#color-intro .intro-scanlines {opacity:.08;}
+#color-intro .intro-symbol {box-shadow:none;}
+#color-intro .intro-symbol.logo {box-shadow:none;}
+#color-intro .intro-word {text-shadow:none;}
+#color-intro #intro-skip {background:transparent;border:1px solid #4B5359;border-radius:0;}
+
+/* Grid column must fill the stage; older start-screen centering styles otherwise
+   constrain header and footer to the central button's width. */
+#start-screen {grid-template-columns:minmax(0,1fr);align-items:stretch;justify-content:stretch;}
+
+/* ============================================================
+   REDESIGN 02 / PIXEL ARCADE
+   Single game identity: BLUE=player, YELLOW=reward, RED=danger.
+   Uses no decorative stock images, glass cards, or remote fonts.
+   ============================================================ */
+:root {
+  --pix-ink:#0E0E13; --pix-plate:#141419; --pix-frame:#f3efe4;
+  --pix-muted:#a7acb8; --pix-blue:#3976ff;
+  --pix-yellow:#f5cf37; --pix-red:#f05252;
+}
+#start-screen,#help-overlay,#shop-overlay,#achievements-overlay,#settings-overlay {
+  font-family: 'Consolas', 'Lucida Console', 'DejaVu Sans Mono', 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
+  color:var(--pix-frame);
+}
+#start-screen {
+  position:absolute;inset:0;z-index:3;box-sizing:border-box;
+  display:flex; flex-direction:column; align-items:stretch;justify-content:space-between;
+  gap:12px; padding:18px clamp(16px,3vw,34px) 15px;
+  overflow:auto; text-align:left;
+  background:#0B0B10;
+}
+#start-screen .pixel-starfield {position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-image:radial-gradient(circle,#f3efe4 1px,transparent 1.4px),radial-gradient(circle,#f5cf37 .8px,transparent 1.2px);
+ background-size:145px 119px,180px 163px;background-position:29px 36px,97px 82px;opacity:.29;}
+#start-screen .pixel-topline,#start-screen .pixel-cabinet,#start-screen .pixel-footer {position:relative;z-index:2;width:100%;max-width:1180px;margin-inline:auto;}
+#start-screen .pixel-topline,#start-screen .pixel-footer {display:flex;align-items:center;justify-content:space-between;gap:18px;font-size:12px;font-weight:bold;letter-spacing:.045em;line-height:1.3;min-height:28px;}
+#start-screen .pixel-topline .pixel-brand {display:flex;align-items:center;gap:8px;color:var(--pix-frame)}
+#start-screen .pixel-dot {width:10px;height:10px;background:var(--pix-blue);box-shadow:3px 3px 0 #2448a2;}
+#start-screen .pixel-top-sub {color:var(--pix-muted);}
+#start-screen .pixel-top-score {font-size:11px;color:var(--pix-muted);}
+#start-screen .pixel-top-score strong {color:var(--pix-yellow);font-size:19px;margin-left:9px;letter-spacing:.05em;}
+#start-screen .pixel-cabinet {min-height:350px;flex:1;max-height:460px;overflow:hidden;background:var(--pix-ink);
+  border:3px solid var(--pix-frame);box-shadow:5px 5px 0 #29292F;}
+#start-screen .pixel-cabinet::before {content:'';position:absolute;pointer-events:none;inset:7px;border:1px solid #43434B;z-index:1;}
+#start-screen #menu-demo-canvas {position:absolute;inset:0;width:100%;height:100%;opacity:.4;pointer-events:none;z-index:0;image-rendering:pixelated;}
+#start-screen .pixel-cabinet-inner {position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,.92fr);height:100%;align-items:center;gap:clamp(18px,3vw,45px);padding:26px clamp(22px,4.3vw,60px) 34px;}
+#start-screen .pixel-hero {min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;}
+#start-screen .pixel-hero-top {color:var(--pix-muted);letter-spacing:.07em;font-size:11px;line-height:1.3;font-weight:bold;display:flex;align-items:center;gap:9px;white-space:nowrap;}
+#start-screen .pixel-marker {width:8px;height:8px;display:inline-block;background:var(--pix-blue);box-shadow:3px 3px #254aa1;}
+#start-screen .pixel-title-accessible {position:absolute!important;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden;white-space:nowrap;}
+#start-screen #pixel-title-canvas {display:block;width:min(100%,476px);height:auto;aspect-ratio:476/190;image-rendering:pixelated;margin:14px 0 7px 0;}
+#start-screen .pixel-subtitle {font-size:13px;letter-spacing:.10em;line-height:1.5;font-weight:bold;color:var(--pix-frame);margin:0 0 24px 0;white-space:nowrap;}
+#start-screen .pixel-subtitle span {color:var(--pix-red)}
+#start-screen .pixel-legend {display:flex;gap:clamp(10px,2vw,24px);align-items:center;flex-wrap:wrap;color:#c6c8d1;font-size:10px;font-weight:bold;letter-spacing:.03em;}
+#start-screen .pixel-legend span {display:flex;align-items:center;gap:7px;}
+#start-screen .pixel-swatch {display:block;width:12px;height:12px;border:0;border-radius:0;}
+#start-screen .pixel-swatch.player {background:var(--pix-blue)}
+#start-screen .pixel-swatch.item {background:var(--pix-yellow);width:10px;height:10px;transform:rotate(45deg)}
+#start-screen .pixel-swatch.danger {background:var(--pix-red)}
+#start-screen .pixel-nav {display:flex;flex-direction:column;min-width:0;gap:8px;max-width:295px;width:100%;justify-self:end;}
+#start-screen .pixel-nav-title {font-size:11px;font-weight:bold;color:#c4c7d0;letter-spacing:.12em;display:flex;justify-content:space-between;align-items:center;margin-bottom:1px;}
+#start-screen .pixel-arrow {color:var(--pix-yellow);font-size:17px}
+#start-screen #start-button,#start-screen .pixel-secondary-menu button {position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;border:2px solid #777d8e;border-radius:0;box-shadow:3px 3px 0 #080a14;margin:0;color:var(--pix-frame);text-align:left;font-family:inherit;font-weight:900;letter-spacing:.025em;transition:none;transform:none;white-space:nowrap;}
+#start-screen #start-button {min-height:56px;background:var(--pix-blue);border-color:#a3b9ff;color:white;font-size:17px;padding:10px 13px;gap:8px;}
+#start-screen #start-button .pixel-start-icon {font-size:13px;color:#fff;}
+#start-screen #start-button .pixel-button-suffix {margin-left:auto;font-size:10px;opacity:.8;}
+#start-screen #start-button:hover {background:#2459cb;box-shadow:1px 1px 0 #080a14;transform:translate(2px,2px);}
+#start-screen .pixel-secondary-menu {display:flex;flex-direction:column;gap:7px;}
+#start-screen .pixel-secondary-menu button {height:42px;min-height:42px;background:#19191F;padding:6px 12px;font-size:13px;}
+#start-screen .pixel-secondary-menu button .pixel-menu-idx {font-size:10px;color:var(--pix-yellow);margin-right:8px;}
+#start-screen .pixel-secondary-menu button > span:last-child {color:var(--pix-yellow);font-size:18px;margin-left:auto;}
+#start-screen .pixel-secondary-menu button:hover {border-color:var(--pix-yellow);background:#242429;color:#fff;box-shadow:1px 1px 0 #080a14;transform:translate(2px,2px);}
+#start-screen .difficulty-picker {display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px;margin:5px 0 0 0;border:0;background:transparent;max-width:none;width:100%;height:auto;padding:2px;color:var(--pix-muted);font-size:11px;letter-spacing:.08em;font-weight:bold;}
+#start-screen #difficulty {appearance:auto;width:auto;min-width:120px;max-width:140px;font-size:12px;padding:8px 7px;color:#f3efe4;background:#141419;border:1px solid #666c7f;border-radius:0;cursor:pointer;font-family:inherit;font-weight:bold;}
+#start-screen .pixel-stage-bottom {position:absolute;z-index:3;left:0;bottom:0;right:0;height:13px;background:repeating-linear-gradient(90deg,#3976ff 0px,#3976ff 7px,#22222a 7px,#22222a 16px,#0B0B10 16px,#0B0B10 24px);border-top:2px solid #515159;}
+#start-screen .pixel-footer {color:#aeb4c4;font-size:10px;min-height:19px;}
+#start-screen .pixel-controls-caption {display:flex;gap:9px;align-items:center;white-space:nowrap;}
+#start-screen .pixel-controls-caption b {display:inline-block;background:#1f2638;color:#f3efe4;border:1px solid #62697d;padding:2px 5px;font-size:10px;}
+#start-screen .pixel-wallet {white-space:nowrap;}
+#start-screen .pixel-wallet strong {color:var(--pix-yellow);}
+#start-screen .pixel-foot-divider {color:#777d88;margin:0 10px;}
+/* Sound/Music are available on the full SETTINGS page; hide their floating main-menu copies. */
+#game:has(#start-screen:not([hidden])) #sound-button,
+#game:has(#start-screen:not([hidden])) #bgm-button {display:none!important;}
+#start-screen button:focus-visible,#start-screen select:focus-visible {outline:3px solid var(--pix-yellow)!important;outline-offset:3px;}
+
+/* Every secondary action is a full-screen page, not a floating glassy dialog. */
+#help-overlay,#shop-overlay,#achievements-overlay,#settings-overlay {
+  position:absolute;inset:0;z-index:25;display:flex;justify-content:center;align-items:stretch;
+  padding:clamp(12px,3vw,30px);overflow:hidden;background:#0B0B10;
+}
+#help-overlay::before,#shop-overlay::before,#achievements-overlay::before,#settings-overlay::before {
+ content:'';pointer-events:none;position:absolute;inset:0;opacity:.35;
+ background-image:radial-gradient(circle,#f5cf37 1px,transparent 2px);
+ background-size:155px 135px;background-position:29px 19px;
+}
+#help-overlay .help-dialog,#shop-overlay .shop-card,#achievements-overlay .meta-dialog,#settings-overlay .meta-dialog {
+  position:relative;z-index:1;box-sizing:border-box;width:min(940px,100%);max-width:940px;
+  height:100%;max-height:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  background:#131318;border:3px solid var(--pix-frame);border-radius:0;
+  box-shadow:5px 5px 0 #29292F;padding:clamp(13px,2.4vw,25px);
+  display:flex;flex-direction:column;gap:12px;text-align:left;
+}
+#help-overlay .help-head,#shop-overlay .shop-heading,#achievements-overlay .meta-heading,#settings-overlay .meta-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:0 0 10px;border-bottom:2px solid #484851;
+}
+#help-overlay .eyebrow,#shop-overlay .eyebrow,#achievements-overlay .eyebrow,#settings-overlay .eyebrow {font-family:inherit;font-size:11px;color:var(--pix-yellow);letter-spacing:.1em;font-weight:bold;}
+#help-overlay #help-close-button,#shop-overlay #shop-close-button,#achievements-overlay #achievements-close,#settings-overlay #settings-close {
+  font-family:inherit;font-size:12px;font-weight:900;min-width:100px;min-height:34px;height:36px;
+  padding:7px 10px;background:#18181E;color:var(--pix-frame);border:2px solid #969eaf;border-radius:0;
+  transform:none;box-shadow:3px 3px 0 #0a0c18;
+}
+#help-overlay #help-close-button:hover,#shop-overlay #shop-close-button:hover,#achievements-overlay #achievements-close:hover,#settings-overlay #settings-close:hover {
+  background:var(--pix-blue);color:white;border-color:white;
+}
+#help-overlay h2,#shop-overlay h2,#achievements-overlay h2,#settings-overlay h2 {
+  font-family:inherit;font-size:clamp(23px,3vw,36px);font-weight:900;color:var(--pix-frame);letter-spacing:.02em;margin:0;
+}
+#help-overlay .help-dialog h2 {margin:0;}
+#help-overlay #help-intro {font-size:13px;color:#c7ccd6;line-height:1.5;margin:0;}
+#help-overlay .help-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+#help-overlay .help-step {display:flex;flex-direction:column;gap:8px;padding:15px 13px;min-width:0;background:#18181E;border:2px solid #505059;border-radius:0;}
+#help-overlay .help-step:nth-child(1) {border-top:4px solid var(--pix-blue)}
+#help-overlay .help-step:nth-child(2) {border-top:4px solid var(--pix-yellow)}
+#help-overlay .help-step:nth-child(3) {border-top:4px solid var(--pix-red)}
+#help-overlay .help-number {color:var(--pix-yellow);font-size:18px;font-weight:900;}
+#help-overlay .help-step strong {color:var(--pix-frame);font-size:15px;line-height:1.3;}
+#help-overlay .help-step p {color:#c1c5d0;font-size:12px;line-height:1.6;margin:3px 0;}
+#help-overlay .help-warning {margin:0;background:#311d29;color:#ffe1dd;border:0;border-left:5px solid var(--pix-red);border-radius:0;padding:11px 14px;font-size:12px;line-height:1.5;}
+#help-overlay #help-done-button {font-family:inherit;font-size:14px;font-weight:900;margin-top:auto;background:var(--pix-blue);color:white;border:2px solid #a1bbff;border-radius:0;padding:11px 17px;}
+#help-overlay .help-footnote {margin:0;color:#a3aabb;font-size:11px;text-align:left;line-height:1.4;}
+
+#shop-overlay .shop-heading h2,#achievements-overlay .meta-heading h2,#settings-overlay .meta-heading h2 {margin:3px 0 0;}
+#shop-overlay .shop-wallet {display:flex;justify-content:flex-start;flex-wrap:wrap;gap:20px;background:transparent;border:0;border-bottom:1px solid #484851;border-radius:0;margin:0;padding:12px 0;color:#bfc5d1;font-size:13px;font-weight:bold;}
+#shop-overlay .shop-wallet strong {color:var(--pix-yellow);font-size:18px;}
+#shop-overlay .shop-product {display:flex;align-items:center;gap:24px;background:#18181E;border:2px solid #505059;border-radius:0;padding:20px;}
+#shop-overlay .shop-symbol {display:flex;align-items:center;justify-content:center;flex:0 0 82px;width:82px;height:82px;background:var(--pix-blue);border:4px solid #acc1ff;border-radius:0;box-shadow:5px 5px 0 #182d64;}
+#shop-overlay .pixel-shield-icon {width:37px;height:43px;border:5px solid #f3efe4;border-radius:0;position:relative;}
+#shop-overlay .pixel-shield-icon::after {content:'';position:absolute;inset:8px;background:#f3efe4;}
+#shop-overlay .shop-product-info strong {font-size:18px;color:var(--pix-frame);}
+#shop-overlay .shop-product-info p {font-size:13px;color:#d0d3dc;line-height:1.45;}
+#shop-overlay .shop-product-info small {font-size:11px;color:#9da5b4;}
+#shop-overlay .shop-purchase {display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;border:0;border-radius:0;padding:6px 0;}
+#shop-overlay .shop-purchase > strong {color:var(--pix-yellow);font-size:24px;}
+#shop-overlay #buy-shield-button {font-family:inherit;background:var(--pix-blue);border:2px solid #b2c2ff;border-radius:0;color:white;padding:12px 17px;font-size:14px;min-width:178px;}
+#shop-overlay #buy-shield-button:disabled {background:#303039;color:#a5afc2;border-color:#53596e;}
+#shop-overlay #shop-message {color:#f5cf37;font-size:12px;min-height:0;}
+#shop-overlay .shop-footnote {font-size:11px;color:#a1a8b6;line-height:1.4;}
+
+#achievements-overlay .meta-dialog h3,#settings-overlay .meta-dialog h3 {font-size:14px;margin:7px 0 2px;letter-spacing:.05em;}
+#achievements-overlay .record-summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+#achievements-overlay .record-cell {background:#18181E;border:2px solid #505059;border-radius:0;padding:13px;gap:9px;min-width:0;}
+#achievements-overlay .record-cell span {font-size:11px;color:#b2b8c3;}
+#achievements-overlay .record-cell strong {font-size:20px;color:var(--pix-yellow);}
+#achievements-overlay .achievements-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+#achievements-overlay .achievement-row {background:#18181E;border:2px solid #505059;border-radius:0;padding:9px 11px;}
+#achievements-overlay .achievement-row.unlocked {border-left:4px solid var(--pix-yellow);}
+#achievements-overlay .achievement-row.locked {opacity:.68;}
+#achievements-overlay .achievement-symbol {font-size:23px;color:var(--pix-yellow);min-width:20px;}
+#achievements-overlay .achievement-row strong {font-size:13px;color:#f2f0e9;}
+#achievements-overlay .achievement-row small,#achievements-overlay .achievement-state {color:#aeb5c4;font-size:11px;}
+#achievements-overlay .achievement-row.unlocked .achievement-state {color:var(--pix-yellow);}
+#achievements-overlay .meta-note,#settings-overlay .meta-note {color:#adb5c4;font-size:11px;line-height:1.4;}
+
+#settings-overlay .pixel-settings-audio {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+#settings-overlay .pixel-settings-audio button {font-family:inherit;background:#18181E;border:2px solid #777f94;border-radius:0;text-align:left;padding:16px 14px;color:#f3efe4;font-weight:900;font-size:17px;}
+#settings-overlay .pixel-settings-audio button[aria-pressed="true"] {color:var(--pix-yellow);border-color:var(--pix-yellow);}
+#settings-overlay .settings-data-heading {margin-top:18px;}
+#settings-overlay .reset-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+#settings-overlay .reset-actions button {font-family:inherit;background:#202026;border:2px solid #676e83;border-radius:0;padding:12px;font-size:12px;text-align:center;color:#d5d7de;line-height:1.5;}
+#settings-overlay #reset-all {background:#3b2028;border-color:var(--pix-red);color:#ffeded;}
+#settings-overlay #reset-message {color:var(--pix-yellow);font-size:12px;min-height:18px;}
+
+/* Mobile and short-window resilience; on PC 960x540 the layout stays on one page. */
+@media(max-width:760px) {
+  #start-screen {padding:15px 16px;gap:8px;overflow-y:auto;}
+  #start-screen .pixel-cabinet {max-height:none;min-height:490px;flex:1;}
+  #start-screen .pixel-cabinet-inner {grid-template-columns:minmax(0,1fr);gap:15px;padding:21px 22px 30px;}
+  #start-screen .pixel-hero {align-items:center;text-align:center;}
+  #start-screen #pixel-title-canvas {width:min(330px,100%);margin:7px 0 0;}
+  #start-screen .pixel-subtitle {margin:0 0 12px;font-size:11px;}
+  #start-screen .pixel-hero-top {font-size:10px;}
+  #start-screen .pixel-nav {justify-self:center;max-width:390px;gap:6px;}
+  #start-screen .pixel-secondary-menu {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  #start-screen .pixel-secondary-menu button {min-height:48px;height:auto;white-space:normal;font-size:11px;padding:6px 9px;}
+  #start-screen .pixel-secondary-menu button .pixel-menu-idx {margin-right:5px;}
+  #start-screen #start-button {min-height:50px;}
+  #start-screen .pixel-footer {flex-wrap:wrap;}
+  #help-overlay .help-steps {grid-template-columns:1fr;}
+  #achievements-overlay .record-summary {grid-template-columns:repeat(2,1fr);}
+  #settings-overlay .reset-actions {grid-template-columns:1fr;}
+}
+@media(max-width:470px) {
+  #start-screen .pixel-top-sub {display:none;}
+  #start-screen .pixel-hero-top {font-size:9px;}
+  #start-screen .pixel-legend {gap:11px;font-size:9px;}
+  #start-screen .pixel-wallet {font-size:9px;}
+  #start-screen .pixel-footer {gap:8px;}
+  #start-screen .pixel-controls-caption {gap:5px;font-size:9px;}
+  #shop-overlay .shop-product {gap:12px;padding:12px;}
+  #shop-overlay .shop-symbol {width:52px;height:52px;flex:0 0 52px;}
+  #shop-overlay .pixel-shield-icon {width:25px;height:29px;border-width:3px;}
+  #achievements-overlay .achievements-list {grid-template-columns:1fr;}
+  #settings-overlay .pixel-settings-audio {grid-template-columns:1fr;}
+}
+@media(max-height:515px) and (min-width:761px) {
+  #start-screen {padding-top:8px;padding-bottom:8px;gap:4px;}
+  #start-screen .pixel-cabinet {min-height:320px;}
+  #start-screen .pixel-cabinet-inner {padding-top:10px;padding-bottom:22px;}
+  #start-screen #pixel-title-canvas {width:min(90%,380px);}
+  #start-screen .pixel-subtitle {margin-bottom:12px;}
+  #start-screen .pixel-nav {gap:4px;}
+  #start-screen #start-button {min-height:46px;}
+  #start-screen .pixel-secondary-menu {gap:4px;}
+  #start-screen .pixel-secondary-menu button {height:35px;min-height:35px;}
+}
+@media(prefers-reduced-motion:reduce){#start-screen * {animation:none!important;transition:none!important;}}
+
+/* REDESIGN 02 final visual QA: equal-weight section headers, consistent semantic highlight. */
+#shop-overlay .shop-heading h2,#achievements-overlay .meta-heading h2,#settings-overlay .meta-heading h2 {font-size:clamp(25px,3vw,31px);letter-spacing:.015em;color:var(--pix-frame);font-weight:900;}
+#shop-overlay .shop-heading .eyebrow {color:var(--pix-yellow);font-size:11px;letter-spacing:.1em;}
+
+
+/* ============================================================
+   REDESIGN 03 — PIXEL OPENING SEQUENCE
+   Clean flat pixels, same colors and framing as PIXEL ARCADE V2.
+   Only the landing overlay is restyled; gameplay UI is unchanged.
+   ============================================================ */
+#color-intro {
+  position:absolute;inset:0;z-index:40;display:flex;align-items:center;
+  justify-content:center;overflow:hidden;padding:18px 28px;
+  background:#0B0B10;color:#f3efe4;
+  font-family:'Consolas','Lucida Console','DejaVu Sans Mono','Apple SD Gothic Neo','Malgun Gothic',monospace;
+}
+#color-intro[hidden] {display:none!important}
+#color-intro .intro-pixel-shell {width:min(100%,1150px);height:min(100%,640px);display:flex;flex-direction:column;gap:12px;min-height:0}
+#color-intro .intro-pixel-top,#color-intro .intro-bottom {flex:none;display:flex;justify-content:space-between;align-items:center;gap:14px;height:26px;font-weight:800;letter-spacing:.09em;font-size:12px;}
+#color-intro .intro-led {display:inline-block;background:#3976ff;width:10px;height:10px;vertical-align:middle;margin-right:7px;box-shadow:3px 3px 0 #234eaa}
+#color-intro .intro-pixel-top #intro-step-counter {color:#f5cf37}
+#color-intro .intro-pixel-frame {flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden;
+  background:#0B0B10;border:3px solid #f3efe4;box-shadow:5px 5px 0 #29292F;}
+#color-intro .intro-pixel-frame::before {content:'';position:absolute;inset:7px;border:1px solid #43434B;pointer-events:none;}
+#color-intro .intro-frame-corner {position:absolute;width:11px;height:11px;z-index:2;background:#3976ff;}
+#color-intro .intro-frame-corner.tl {top:0;left:0}
+#color-intro .intro-frame-corner.tr {top:0;right:0}
+#color-intro .intro-frame-corner.bl {bottom:0;left:0}
+#color-intro .intro-frame-corner.br {bottom:0;right:0}
+#color-intro .intro-pixel-frame.yellow .intro-frame-corner {background:#f5cf37}
+#color-intro .intro-pixel-frame.red .intro-frame-corner {background:#f05252}
+#color-intro .intro-pixel-frame.logo .intro-frame-corner {background:#3976ff}
+#color-intro .intro-sequence {flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;min-height:0;gap:0;transform:none;padding:8px 18px 0;text-align:center;}
+#color-intro .intro-pixel-symbol-wrap {height:95px;display:flex;align-items:center;justify-content:center;flex:none;}
+#color-intro .intro-symbol {display:block;position:relative;animation:intro-pixel-pop .18s steps(3,end) both;transition:none;box-shadow:none;border:none;border-radius:0;transform:none;margin:0;}
+#color-intro .intro-symbol.blue {width:58px;height:58px;background:#3976ff;box-shadow:8px 8px 0 #234eaa;}
+#color-intro .intro-symbol.yellow {width:46px;height:46px;background:#f5cf37;transform:rotate(45deg);box-shadow:7px 7px 0 #92771e;}
+#color-intro .intro-symbol.red {width:58px;height:58px;background:#f05252;box-shadow:8px 8px 0 #8a3037;}
+#color-intro .intro-symbol.red::before {content:'';position:absolute;inset:17px;border:5px solid #101220;}
+#color-intro .intro-symbol.red::after {display:none}
+#color-intro .intro-symbol.logo {width:70px;height:70px;background:#3976ff;box-shadow:12px 0 0 -2px #f5cf37,-12px 0 0 -2px #f05252;border:none;border-radius:0;}
+#color-intro .intro-lettering-fallback,#color-intro .intro-word {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
+#color-intro #intro-lettering {width:min(74vw,560px);height:auto;max-height:min(34vh,180px);object-fit:contain;image-rendering:pixelated;flex:none;}
+#color-intro .intro-sub {margin-top:2px;font-size:clamp(11px,1.5vw,15px);font-weight:800;letter-spacing:.16em;color:#afb5c3;}
+#color-intro .intro-pixel-frame.blue .intro-sub {color:#9ebaff}
+#color-intro .intro-pixel-frame.yellow .intro-sub {color:#f5cf37}
+#color-intro .intro-pixel-frame.red .intro-sub {color:#ff9b9b}
+#color-intro .intro-pixel-frame.logo .intro-sub {color:#f3efe4}
+#color-intro .intro-pixel-footer {height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 22px 7px;font-size:10px;letter-spacing:.09em;font-weight:800;color:#929bad;}
+#color-intro #intro-color-label {color:#f3efe4}
+#color-intro .intro-pixel-frame.blue #intro-color-label {color:#3976ff}
+#color-intro .intro-pixel-frame.yellow #intro-color-label {color:#f5cf37}
+#color-intro .intro-pixel-frame.red #intro-color-label {color:#f05252}
+#color-intro .intro-progress {display:flex;gap:6px;width:min(280px,48vw);}
+#color-intro .intro-progress i {height:7px;flex:1;background:#303037;display:block;}
+#color-intro .intro-progress i.active {background:#f5cf37;}
+#color-intro #intro-skip {position:static;min-height:27px;min-width:0;padding:5px 9px;color:#f3efe4;
+  border:1px solid #60697d;border-radius:0;background:#17171D;box-shadow:none;letter-spacing:.05em;font-weight:800;font-size:11px;}
+#color-intro #intro-skip span {color:#9ca7bb}
+#color-intro #intro-skip:hover,#color-intro #intro-skip:focus-visible {background:#3976ff;color:#fff;border-color:#3976ff;outline:1px solid #f3efe4;outline-offset:2px;transform:none;}
+@keyframes intro-pixel-pop {from {opacity:.35;translate:0 10px;}to {opacity:1;translate:0 0;}}
+@media (max-width:650px) {
+  #color-intro {padding:14px 15px;}
+  #color-intro .intro-pixel-top,#color-intro .intro-bottom {font-size:10px;}
+  #color-intro .intro-sequence {padding:10px 8px;}
+  #color-intro .intro-pixel-symbol-wrap {height:78px;}
+  #color-intro .intro-symbol.blue,#color-intro .intro-symbol.red {width:45px;height:45px;}
+  #color-intro .intro-symbol.yellow {width:34px;height:34px;}
+  #color-intro .intro-symbol.logo {width:48px;height:48px;}
+  #color-intro .intro-pixel-footer {font-size:8px;padding-inline:11px;}
+  #color-intro .intro-sub {font-size:10px;letter-spacing:.08em;}
+  #color-intro #intro-skip span {display:none;}
+}
+@media (prefers-reduced-motion:reduce) {#color-intro .intro-symbol {animation:none!important;}}
+
+/* REDESIGN 04 — user feedback: reduce navy cast; heavier, restrained pixel lettering. */
+#start-screen .pixel-nav button,
+#start-screen .pixel-nav-title,
+#start-screen .pixel-topline,
+#start-screen .pixel-footer,
+#start-screen .pixel-hero-top,
+#start-screen .pixel-subtitle,
+#start-screen .pixel-legend,
+#color-intro .intro-pixel-top,
+#color-intro .intro-bottom,
+#color-intro .intro-sub,
+#color-intro .intro-pixel-footer,
+#help-overlay h2,#shop-overlay h2,#achievements-overlay h2,#settings-overlay h2 {
+  font-weight:900;
+  -webkit-text-stroke:.42px currentColor;
+}
+#start-screen .pixel-nav-title {font-size:12px;letter-spacing:.08em;}
+#start-screen .pixel-secondary-menu button {font-size:14px;letter-spacing:.035em;}
+#start-screen #start-button {font-size:18px;letter-spacing:.03em;}
+#start-screen .pixel-cabinet {background:#0E0E13;}
+#start-screen #menu-demo-canvas {opacity:.31;}
+#start-screen .pixel-cabinet::before {border-color:#3B3B44;}
+#start-screen .pixel-stage-bottom {height:11px;}
+#start-screen .pixel-subtitle span {color:var(--pix-red);}
+#color-intro .intro-pixel-frame {background:#0E0E13;}
+#color-intro .intro-symbol.blue {box-shadow:6px 6px 0 #233C83;}
+#color-intro .intro-symbol.yellow {box-shadow:6px 6px 0 #6F571A;}
+#color-intro .intro-symbol.red {box-shadow:6px 6px 0 #772732;}
+#color-intro .intro-symbol.logo {box-shadow:9px 0 0 -2px #f5cf37,-9px 0 0 -2px #f05252;}
+#color-intro .intro-progress i {background:#32323B;}
+#help-overlay .help-dialog,#shop-overlay .shop-card,#achievements-overlay .meta-dialog,#settings-overlay .meta-dialog {background:#131318;}
+@media(max-width:760px) {#start-screen .pixel-secondary-menu button {font-size:12px;}}
+
+
+/* REDESIGN 04.1 — Intro/main frame alignment and left-aligned BLUE pixel title.
+   Match intro overlay to main menu's exact layout footprint at every breakpoint. */
+#color-intro {
+  padding:18px clamp(16px,3vw,34px) 15px;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:12px;
+}
+#color-intro .intro-pixel-shell {
+  width:100%;
+  max-width:1180px;
+  height:100%;
+  max-height:none;
+  margin-inline:auto;
+  justify-content:space-between;
+  gap:12px;
+}
+#color-intro .intro-pixel-top {
+  min-height:28px;
+  height:28px;
+}
+#color-intro .intro-bottom {
+  min-height:19px;
+  height:19px;
+}
+#color-intro .intro-pixel-frame {
+  min-height:350px;
+  max-height:460px;
+  flex:1;
+}
+@media(max-width:760px) {
+  #color-intro {padding:15px 16px;gap:8px;overflow-y:auto;}
+  #color-intro .intro-pixel-shell {gap:8px;min-height:0;}
+  #color-intro .intro-pixel-frame {min-height:490px;max-height:none;}
+}
+@media(max-height:515px) and (min-width:761px) {
+  #color-intro {padding-top:8px;padding-bottom:8px;gap:4px;}
+  #color-intro .intro-pixel-shell {gap:4px;}
+  #color-intro .intro-pixel-frame {min-height:320px;}
+}
+
+/* Remove the legacy rounded intro outline; the pixel frame is the only visible frame. */
+#color-intro::before {content:none;}
+
+
+/* =============================================================
+   REDESIGN 05 — IN-GAME PIXEL HUD (PC / logical 960×540)
+   V4.1 intro and menu screens are deliberately unchanged.
+   No balancing, scoring, spawn or storage behavior changed.
+   ============================================================= */
+#game:has(#start-screen[hidden]):has(#end-screen[hidden]) {
+  --hud-ink:#0B0B10;
+}
+/* A single quiet top bar instead of four rounded dashboard cards. */
+#score-board,#timer-board,#obstacle-board,#combo-board {
+  position:absolute;top:14px;right:auto;bottom:auto;
+  width:auto;min-height:0;height:64px;max-width:none;display:flex;
+  flex-direction:column;align-items:flex-start;justify-content:center;
+  box-shadow:none;border:none;border-bottom:3px solid #56545b;border-radius:0;
+  padding:5px 7px 7px;background:rgba(11,11,16,.94);
+  color:var(--pix-frame);font-family:inherit;font-variant-numeric:tabular-nums;
+  line-height:1.08;letter-spacing:.01em;z-index:3;
+}
+#score-board {left:18px;width:148px;border-bottom-color:var(--pix-yellow);font-size:29px;color:var(--pix-yellow)}
+#combo-board {left:184px;width:137px;border-bottom-color:var(--pix-yellow);font-size:25px;color:var(--pix-yellow)}
+#obstacle-board {left:339px;width:110px;border-bottom-color:var(--pix-red);font-size:27px;color:var(--pix-red)}
+#timer-board {left:467px;width:148px;border-bottom-color:var(--pix-frame);font-size:29px;color:var(--pix-frame)}
+#score-board .hud-label,#combo-board .hud-label,#obstacle-board .hud-label,#timer-board .hud-label {
+  font-size:10px;line-height:1.1;letter-spacing:.11em;color:#adb3be;font-weight:900;
+  margin-bottom:5px;-webkit-text-stroke:.15px currentColor;
+}
+#combo-board small {display:block;font-size:10px;line-height:1;color:#efcf63;font-weight:800;margin-top:2px;white-space:nowrap}
+#timer-board small {font-size:11px;color:#a7acb8}
+#timer-track {height:4px;margin-top:4px;width:100%;background:#43434a;border-radius:0;overflow:hidden}
+#timer-progress {border-radius:0;background:var(--pix-blue);transition:width .12s linear}
+#timer-board.urgent {color:var(--pix-red);border-bottom-color:var(--pix-red)}
+#timer-board.urgent #timer-progress {background:var(--pix-red)}
+/* Compact two-row mode ribbon, fixed meaningful colors. */
+#mode-board,#mode-board.war,#mode-board.safe {
+  position:absolute;top:91px;left:18px;right:auto;bottom:auto;width:597px;
+  height:70px;min-height:0;display:grid;grid-template-columns:130px 214px minmax(0,1fr);
+  grid-template-rows:16px 24px;column-gap:13px;row-gap:7px;
+  align-content:center;align-items:center;overflow:hidden;isolation:isolate;
+  padding:9px 12px 11px 12px;background:rgba(11,11,16,.95);
+  border:1px solid #55545d;border-left:5px solid var(--pix-blue);border-radius:0;
+  color:var(--pix-frame);box-shadow:none;transition:border-color .14s ease;
+  font-family:inherit;letter-spacing:.01em;z-index:3;
+}
+#mode-board.war {border-left-color:var(--pix-red);border-color:#5d4347;border-left-width:5px;}
+#mode-board .hud-label,#mode-board.war .hud-label {
+  grid-area:1 / 1;color:#9ea6b3;font-size:9px;line-height:1;letter-spacing:.12em;
+  margin:0;font-weight:900;align-self:center;
+}
+#mode-board strong,#mode-board.war strong {
+  grid-area:2 / 1;display:block;margin:0;font-size:20px;line-height:1;
+  color:var(--pix-blue);font-weight:900;white-space:nowrap;
+}
+#mode-board.war strong {color:var(--pix-red)}
+#mode-board #bonus-status,#mode-board.war #bonus-status {
+  grid-area:1 / 2 / 2 / 4;display:block;margin:0;color:var(--pix-yellow);
+  font-size:12px;line-height:1.1;font-weight:900;white-space:nowrap;
+}
+#mode-board #danger-status,#mode-board.war #danger-status {
+  grid-area:2 / 2;display:block;margin:0;color:#babdc6;
+  font-size:10px;line-height:1.2;font-weight:800;white-space:nowrap;
+}
+#mode-board.war #danger-status {color:#f4a0a0}
+#mode-board #war-lock-status,#mode-board.war #war-lock-status {
+  grid-area:2 / 3;display:block;margin:0;color:#dde0e6;
+  font-size:11px;line-height:1.15;font-weight:900;white-space:nowrap;
+}
+#mode-board.war #war-lock-status.locked {color:var(--pix-red)}
+#mode-board.war #war-lock-status:not(.locked) {color:var(--pix-yellow)}
+#mode-board::after {left:0;bottom:0;height:4px;border-radius:0;background:var(--pix-blue);}
+#mode-board.war::after {background:var(--pix-red)}
+/* Controls intentionally low contrast: gameplay information wins. */
+#restart-button,#sound-button,#bgm-button {
+  position:absolute;left:auto;right:17px;min-width:0;width:126px;height:32px;
+  margin:0;padding:5px 7px;border:1px solid #5e5e68;border-radius:0;
+  background:rgba(11,11,16,.95);box-shadow:none;backdrop-filter:none;
+  font-family:inherit;font-size:11px;line-height:1.1;font-weight:900;
+  letter-spacing:.04em;color:#c8c9d1;transform:none;z-index:5;
+}
+#restart-button {top:14px}
+#sound-button {top:53px}
+#bgm-button {top:92px}
+#restart-button:hover,#sound-button:hover,#bgm-button:hover {
+  background:#202027;color:#fff;border-color:#f3efe4;transform:none;
+}
+#sound-button[aria-pressed="true"],#bgm-button[aria-pressed="true"] {
+  background:rgba(11,11,16,.95);border-color:#5e5e68;color:#c8c9d1;
+}
+#game.war-mode::after {border:2px solid rgba(240,82,82,.66);box-shadow:none}
+#feedback-layer {top:202px;filter:none}
+#feedback-primary {font-family:inherit;font-size:30px;text-shadow:3px 3px 0 #111116;}
+#feedback-secondary {font-family:inherit;font-size:15px;text-shadow:2px 2px 0 #111116;}
+#feedback-primary.safe,#feedback-secondary.safe {color:var(--pix-blue)}
+#feedback-primary.combo,#feedback-secondary.combo {color:var(--pix-yellow)}
+#feedback-primary.war,#feedback-secondary.war {color:var(--pix-red)}
+@media(prefers-reduced-motion:reduce) {#mode-board,#feedback-primary,#feedback-secondary {transition:none!important;animation:none!important;}}
+
+
+/* =============================================================
+   REDESIGN 06 — PIXEL RESULT SCREEN (960×540 logical viewport)
+   Same visual language as approved V4.1 main and V5.1 HUD.
+   Controls/score calculations/record persistence unchanged.
+   ============================================================= */
+#end-screen {
+  display:block;inset:0;z-index:3;box-sizing:border-box;
+  padding:16px 22px 15px;overflow:hidden;text-align:left;
+  background:#0B0B10;color:var(--pix-frame);
+  font-family:'Consolas','Lucida Console','DejaVu Sans Mono','Apple SD Gothic Neo','Malgun Gothic',monospace;
+}
+#end-screen .pixel-result-shell {
+  position:relative;display:flex;flex-direction:column;gap:9px;
+  width:100%;height:100%;min-height:0;
+}
+#end-screen .pixel-result-topline {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  flex:0 0 27px;min-height:27px;color:var(--pix-frame);
+  font-size:12px;font-weight:900;letter-spacing:.065em;
+}
+#end-screen .pixel-result-topbrand {display:inline-flex;gap:10px;align-items:center;white-space:nowrap}
+#end-screen .pixel-result-topbrand i {display:block;width:11px;height:11px;background:var(--pix-blue);box-shadow:3px 3px 0 #254aa1;flex:none}
+#end-screen #end-stats {margin:0;color:#ABB0BB!important;font-size:11px!important;font-weight:800;white-space:nowrap;}
+#end-screen .pixel-result-frame {
+  position:relative;flex:1 1 auto;min-height:210px;max-height:none;
+  background:#0E0E13;border:3px solid var(--pix-frame);box-shadow:5px 5px 0 #29292F;
+  overflow:hidden;
+}
+#end-screen .pixel-result-frame::before {content:'';position:absolute;inset:8px;border:1px solid #3B3B44;pointer-events:none;z-index:1}
+#end-screen .pixel-result-inner {position:relative;z-index:2;display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,.92fr);gap:24px;
+  align-items:center;width:100%;height:100%;padding:22px 33px 31px;
+}
+#end-screen .pixel-result-hero {display:flex;align-items:flex-start;flex-direction:column;gap:0;min-width:0}
+#end-screen .pixel-result-kicker {display:flex;align-items:center;gap:9px;font-size:10px;color:#ADB5C6;letter-spacing:.12em;font-weight:900}
+#end-screen .pixel-result-kicker i {display:inline-block;width:8px;height:8px;background:var(--pix-blue)}
+#end-screen #end-title {margin:12px 0 2px;font-family:inherit;font-size:34px;line-height:1.04;letter-spacing:.045em;font-weight:900;color:#82AAFF;-webkit-text-stroke:.35px currentColor}
+#end-screen[data-result="over"] #end-title {color:var(--pix-red)}
+#end-screen #end-reason {font-size:12px!important;color:#BCC0CD!important;line-height:1.45;margin:1px 0 0}
+#end-screen .pixel-result-score-label {display:block;margin:15px 0 1px;color:#AEB4C0;font-size:10px;font-weight:900;letter-spacing:.12em}
+#end-screen .pixel-result-score-line {display:flex;align-items:baseline;gap:10px;max-width:100%;min-width:0;white-space:nowrap;line-height:1}
+#end-screen #final-score {font-size:clamp(38px,5.7vw,75px);font-weight:900;line-height:1;color:var(--pix-yellow);font-variant-numeric:tabular-nums;letter-spacing:.015em;text-shadow:4px 4px 0 #59451C}
+#end-screen .pixel-result-score-line>span {font-size:12px;color:var(--pix-yellow);font-weight:900;letter-spacing:.07em}
+#end-screen #record-announcement {display:block;max-width:100%;margin:8px 0 0;padding:3px 6px;
+  background:#242016;border:1px solid #87712C;border-radius:0;color:var(--pix-yellow);
+  font-size:10px;font-weight:900;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#end-screen #record-announcement[hidden] {display:none!important}
+#end-screen .pixel-result-stats {display:flex;flex-direction:column;gap:8px;min-width:0}
+#end-screen .pixel-result-stat {display:flex;align-items:center;justify-content:space-between;gap:10px;
+  height:62px;padding:10px 13px;background:#19191F;border:2px solid #585861;box-shadow:2px 2px 0 #0a0a0f;min-width:0}
+#end-screen .pixel-result-stat>span {font-size:10px;font-weight:900;letter-spacing:.06em;color:#B3B8C4;line-height:1.25}
+#end-screen .pixel-result-stat>strong {font-size:26px;font-weight:900;color:var(--pix-yellow);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;letter-spacing:-.025em}
+#end-screen .pixel-result-stat:first-child>strong {color:#F3EFE4;font-size:22px}
+#end-screen .pixel-result-stat:nth-child(2)>strong {color:var(--pix-red)}
+#end-screen .pixel-result-raster {position:absolute;z-index:3;bottom:0;left:0;right:0;height:10px;border-top:1px solid #45454C;
+  background:repeating-linear-gradient(90deg,var(--pix-blue) 0 8px,#24242C 8px 16px,#0B0B10 16px 24px);pointer-events:none}
+#end-screen .pixel-result-actions {display:grid;grid-template-columns:1.65fr 1fr .72fr;gap:8px;flex:0 0 47px;min-height:47px}
+#end-screen .pixel-result-tools {display:flex;justify-content:space-between;gap:8px;flex:0 0 32px;min-height:32px}
+#end-screen .pixel-result-actions button,#end-screen .pixel-result-tools button {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin:0;min-width:0;width:100%;padding:6px 10px;
+  border:2px solid #6D7180;background:#1B1B22;border-radius:0;
+  color:var(--pix-frame);font-family:inherit;font-weight:900;
+  letter-spacing:.03em;line-height:1.1;box-shadow:3px 3px 0 #08090F;
+  white-space:nowrap;transform:none;transition:none;
+}
+#end-screen .pixel-result-actions button {font-size:14px}
+#end-screen .pixel-result-tools button {font-size:10px;background:transparent;border:1px solid #40414B;color:#C1C4CE;box-shadow:none}
+#end-screen .pixel-result-actions #play-again-button {background:var(--pix-blue);border-color:#A6C0FF;color:#fff;justify-content:space-between;padding-inline:13px}
+#end-screen #play-again-button span {font-size:10px;opacity:.8}
+#end-screen .pixel-result-actions button:hover,#end-screen .pixel-result-tools button:hover {background:#272732;border-color:var(--pix-yellow);transform:none}
+#end-screen .pixel-result-actions #play-again-button:hover {background:#285DD4;border-color:white}
+#end-screen .pixel-result-actions button:focus-visible,#end-screen .pixel-result-tools button:focus-visible,#end-screen #result-details summary:focus-visible {outline:3px solid var(--pix-yellow);outline-offset:2px}
+#end-screen #result-details {
+  display:block;position:relative;z-index:4;
+  flex:0 0 34px;width:100%;max-width:none;min-height:34px;height:34px;margin:0;
+  overflow:hidden;border:1px solid #51525B;border-radius:0;background:#17171C;
+  scrollbar-gutter:auto;box-shadow:none;
+}
+#end-screen #result-details summary {display:flex;justify-content:space-between;align-items:center;
+  position:relative;top:0;z-index:2;height:33px;padding:7px 12px;
+  border:0;color:#CDD0D8;background:#17171C;font-size:11px;font-weight:900;letter-spacing:.045em}
+#end-screen #result-details summary span {color:var(--pix-yellow);font-size:19px;line-height:1;transition:none}
+#end-screen #result-details[open] {position:absolute;left:0;right:0;bottom:0;z-index:20;height:310px;min-height:0;max-width:none;
+  overflow-y:auto;overflow-x:hidden;background:#141419;border:2px solid var(--pix-frame);box-shadow:5px 5px 0 #29292F}
+#end-screen #result-details[open] summary {position:sticky;top:0;border-bottom:1px solid #51525B;background:#1B1B21}
+#end-screen #result-details[open] summary span {transform:none}
+#end-screen #result-details[open] summary span::before {content:'−';position:absolute;right:12px;top:5px;background:#1B1B21}
+#end-screen #result-details .result-details-body {display:block;padding:10px 12px 16px;overflow:visible;height:auto;background:#141419}
+#end-screen #result-details:not([open]) .result-details-body {display:none}
+#end-screen .pixel-result-ledger {margin-bottom:10px;padding:10px 14px;background:#18181E;border:1px solid #4B4B54;text-align:left}
+#end-screen .pixel-result-ledger h2 {margin:0 0 8px;font-size:13px;color:var(--pix-yellow);letter-spacing:.05em}
+#end-screen .pixel-result-ledger p {font-size:11px!important;color:#D2D5DC!important;line-height:1.5!important;margin:3px 0!important;overflow-wrap:anywhere}
+#end-screen #result-details #records,#end-screen #result-details #test-report {
+  width:100%;max-width:none;padding:10px 14px;border:1px solid #4B4B54;
+  border-radius:0;background:#18181E;box-shadow:none;text-align:left;
+}
+#end-screen #result-details h2 {color:#D9DBE1;font-size:13px;margin-bottom:8px}
+#end-screen #result-details #record-list {font-size:11px;color:#C9CBD1;line-height:1.6}
+#end-screen #test-report th,#end-screen #test-report td {border-color:#44444D;color:#D5D6DD}
+#end-screen #test-report th {color:var(--pix-yellow)}
+#end-screen #result-details .report-note {color:#B6B9C3!important;font-size:10px!important;line-height:1.5}
+#game:has(#end-screen:not([hidden])) #sound-button,#game:has(#end-screen:not([hidden])) #bgm-button {display:none!important}
+@media(prefers-reduced-motion:reduce) {#end-screen button {transition:none!important;animation:none!important}}
+/* V6 final QA: legacy end-screen rules must not reintroduce teal accents. */
+#end-screen #shop-end-button {background:#1B1B22!important;border-color:#6D7180!important;color:var(--pix-frame)!important;}
+#end-screen #shop-end-button:hover {background:#272732!important;border-color:var(--pix-yellow)!important;}
+#end-screen #export-csv-button {background:transparent!important;border-color:#40414B!important;color:#C1C4CE!important;}
+#end-screen #export-csv-button:hover {background:#272732!important;border-color:var(--pix-yellow)!important;color:#fff!important;}
+
+/* =============================================================
+   V6.1 · Final visual consistency polish
+   1) RECORDS completion state: no leftover teal/green from legacy UI.
+   2) Sound button shows initial SFX ON label (HTML + JS, no emoji).
+   3) Mode toggle notifications: shorter, smaller and out of center.
+   All scores, collision rules, spawn logic and persistence unchanged.
+   ============================================================= */
+#achievements-overlay .achievement-row.unlocked {
+  background:#1B1B22;
+  border:2px solid #62616B;
+  border-left:4px solid var(--pix-yellow);
+}
+#achievements-overlay .achievement-row.unlocked .achievement-symbol,
+#achievements-overlay .achievement-row.unlocked .achievement-state {
+  color:var(--pix-yellow);
+}
+#feedback-layer.mode-change {
+  left:auto;right:17px;top:169px;
+  transform:none;width:325px;
+  text-align:right;filter:none;
+}
+#feedback-layer.mode-change #feedback-primary {
+  font-size:22px;min-height:28px;
+  text-shadow:2px 2px 0 #0B0B10;
+}
+#feedback-layer.mode-change #feedback-secondary {
+  font-size:12px;min-height:19px;
+  text-shadow:1px 1px 0 #0B0B10;
+}
+
+
+/* =============================================================
+   REDESIGN 07 — design / copy polish only. No gameplay edits.
+   ============================================================= */
+/* The area outside the fixed 960×540 stage matches the game background. */
+html, body { background:#0B0B10 !important; background-image:none !important; }
+#end-screen .pixel-result-stat:nth-child(2)>strong {color:var(--pix-yellow);}
+#end-screen .pixel-result-best {margin:5px 0 0;color:#B9C0CE;font-size:11px;font-weight:900;line-height:1.3;letter-spacing:.04em;}
+#end-screen .pixel-result-best.new-record {color:var(--pix-yellow);}
+
+/* Draw each instruction using only the three rule colors and geometric CSS. */
+#help-overlay .help-rule-art {display:flex;align-items:center;gap:9px;height:43px;min-height:43px;margin:-1px 0 2px;}
+#help-overlay .help-blue-square {display:block;flex:none;width:27px;height:27px;background:var(--pix-blue);box-shadow:4px 4px 0 #233f86;border:2px solid #8dacfc;}
+#help-overlay .help-blue-square.war {border-color:var(--pix-red);box-shadow:4px 4px 0 #63232b;}
+#help-overlay .help-keycaps {display:flex;flex-direction:column;align-items:center;gap:2px;}
+#help-overlay .help-keycaps>span {display:flex;gap:2px;}
+#help-overlay .help-keycaps b {display:flex;align-items:center;justify-content:center;width:17px;height:17px;border:1px solid #A3A8B6;background:#24242B;color:#F3EFE4;font-size:9px;font-weight:900;line-height:1;}
+#help-overlay .help-yellow-diamond {display:block;width:23px;height:23px;flex:none;transform:rotate(45deg);background:var(--pix-yellow);border:3px solid #F6DE80;box-shadow:3px 3px 0 #64511C;margin:0 4px;}
+#help-overlay .help-rule-plus {font-size:19px;font-weight:900;color:#BAC0CD;}
+#help-overlay .help-war-tag {font-size:10px;font-weight:900;color:var(--pix-red);letter-spacing:.12em;}
+#help-overlay .help-red-enemy {width:30px;height:30px;flex:none;position:relative;border:3px solid #FF9B9B;background:var(--pix-red);box-shadow:4px 4px 0 #69242A;}
+#help-overlay .help-red-enemy::before,#help-overlay .help-red-enemy::after {content:'';display:block;position:absolute;width:18px;height:3px;left:3px;top:10px;background:#FFF6ED;transform:rotate(45deg);}
+#help-overlay .help-red-enemy::after {transform:rotate(-45deg);}
+#help-overlay .help-survive-label {font-size:12px;font-weight:900;color:#F3EFE4;letter-spacing:0;}
+
+/* VERSION and empty BGM CREDIT slot are information, not controls. */
+#settings-overlay .pixel-build-info {margin-top:auto;padding-top:12px;border-top:1px solid #484851;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;}
+#settings-overlay .pixel-build-info>div {display:flex;align-items:center;gap:9px;min-height:21px;}
+#settings-overlay .pixel-build-info>div>span:first-child {color:#AAAEB9;font-size:11px;font-weight:900;letter-spacing:.07em;}
+#settings-overlay #game-version {color:#F3EFE4;font-size:12px;letter-spacing:.03em;}
+#settings-overlay .pixel-credit-empty {display:inline-block;min-width:110px;min-height:16px;border-bottom:1px solid #454550;}
+
+/* Optional font integration (enable only after user supplies and licenses a local font).
+   Do not make missing-file requests or change the currently approved typography.
+   @font-face {
+     font-family: 'BC Pixel Korean';
+     src: url('fonts/BC-Pixel-Korean.woff2') format('woff2');
+     font-weight: 400 900;
+     font-display: swap;
+   }
+   Example for headings/labels only after installation:
+   .pixel-topline, .pixel-nav, #help-overlay h2, #end-screen h1 {
+     font-family: 'BC Pixel Korean', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+   }
+*/
+/* At the fixed 960×540 layout, keep all three illustrated rule cards and the
+   existing footnote visible without vertical clipping. No menu structure changes. */
+#help-overlay .help-dialog {gap:5px;}
+#help-overlay .help-step {padding-top:9px;padding-bottom:9px;gap:6px;}
+#help-overlay .help-rule-art {height:36px;min-height:36px;margin:0 0 1px;}
+
+
+/* v1.3.0 — static, low-obstruction manual-bank prompt; no gameplay geometry change. */
+#bank-ready-hint {
+  position:absolute;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:4;
+  max-width:calc(100% - 36px);
+  box-sizing:border-box;
+  padding:8px 15px;
+  border:2px solid var(--pix-yellow);
+  border-radius:0;
+  background:rgba(11,11,16,.91);
+  color:var(--pix-yellow);
+  font-family:inherit;
+  font-size:clamp(17px,2.2vw,23px);
+  font-weight:900;
+  line-height:1.25;
+  letter-spacing:.015em;
+  text-align:center;
+  white-space:nowrap;
+  pointer-events:none;
+  animation:none;
+  transition:none;
+  text-shadow:2px 2px 0 #18140a;
+}
+#bank-ready-hint[hidden] { display:none; }

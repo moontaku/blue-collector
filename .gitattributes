@@ -1,0 +1,16 @@
+# New handoff documents and mobile source use LF across operating systems.
+/AGENTS.md text eol=lf
+/HANDOFF.md text eol=lf
+/ROADMAP.md text eol=lf
+/DEVLOG.md text eol=lf
+/QA_LOG.md text eol=lf
+/MOBILE_REQUIREMENTS.md text eol=lf
+/README.md text eol=lf
+/.gitignore text eol=lf
+/.gitattributes text eol=lf
+/BLUE_COLLECTOR_Mobile_Prototype/*.html text eol=lf
+/BLUE_COLLECTOR_Mobile_Prototype/*.css text eol=lf
+/BLUE_COLLECTOR_Mobile_Prototype/*.js text eol=lf
+/BLUE_COLLECTOR_Mobile_Prototype/*.cjs text eol=lf
+*.wav -text
+*.png -text

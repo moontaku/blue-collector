@@ -1,0 +1,32 @@
+# OS and local tooling
+.DS_Store
+.AppleDouble
+._*
+Thumbs.db
+Desktop.ini
+node_modules/
+*.log
+
+# Local credentials and private QA inputs
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+*recovery-codes*
+/private-backup/
+/qa-private/
+/테스트 CSV/
+/포트폴리오용 영상/
+/Adobe Premiere Pro Audio Previews/
+/Adobe Premiere Pro Auto-Save/
+*.prproj
+*.cfa
+*.pek
+/*.zip
+/BLUE_COLLECTOR_v*/
+/BLUE_COLLECTOR_Mobile_Prototype/Safari_Screenshot.png
+/BLUE_COLLECTOR_Mobile_Prototype/Chrome_Screenshot.png

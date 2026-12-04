@@ -262,3 +262,45 @@ AI로 첫 게임 코드를 만든 뒤 적의 추적, 위험 모드, 콤보, 상�
 **프로젝트:** BLUE COLLECTOR
 
 **배포:** GitHub Pages
+
+## Phase 2 모바일 프로토타입 실행
+
+PC 정식 기준은 기존 `v1.3.0` 태그다. 아래 절차는 `BLUE_COLLECTOR_Mobile_Prototype/`에서 실행하는 탐색 빌드를 대상으로 한다. 작업 상태와 동기화 절차는 [HANDOFF.md](HANDOFF.md), 브라우저 재현은 [QA_LOG.md](QA_LOG.md)를 참고한다.
+
+### 필요 환경
+
+- Node.js 24.14.1을 사용해 Windows에서 확인했다. 두 기기에서 이 버전을 맞추면 비교 조건을 유지할 수 있다. 서버는 Node 내장 모듈과 `Object.hasOwn`을 사용하고 별도 npm 설치, 환경변수, API 키는 필요 없다.
+- Windows Git은 2.56.1.windows.2였다. macOS는 `git --version`을 확인하고 Git이 없다면 Xcode Command Line Tools 등을 통해 설치한다. 원격 push는 해당 기기의 Git 자격 증명 관리자나 SSH 설정으로 인증한다.
+- Windows의 시스템 Git 설정에서 `core.autocrlf=true`가 확인됐다. 저장소의 `.gitattributes`는 문서와 모바일 소스에 LF를, WAV/PNG에 바이너리 처리를 지정한다. 문서와 소스는 UTF-8로 보관한다. 기존 CSV는 원본 인코딩과 BOM을 유지한다.
+
+### Windows PowerShell
+
+프로젝트 루트에서 실행한다.
+
+```powershell
+node --version
+git --version
+node .\BLUE_COLLECTOR_Mobile_Prototype\serve.cjs
+```
+
+별도 PowerShell에서 `curl.exe -f -o NUL http://localhost:8080/`로 응답을 확인한다. 휴대폰 접속에는 사설 네트워크에서 Node의 인바운드 TCP 8080이 허용되어야 한다.
+
+### macOS Terminal
+
+프로젝트 루트에서 실행한다.
+
+```bash
+node --version
+git --version
+node ./BLUE_COLLECTOR_Mobile_Prototype/serve.cjs
+```
+
+별도 Terminal에서 `curl -f -o /dev/null http://localhost:8080/`로 응답을 확인한다. 8080이 이미 사용 중이면 `lsof -nP -iTCP:8080 -sTCP:LISTEN`으로 점유 프로세스를 확인한다. Windows에서는 `Get-NetTCPConnection -LocalPort 8080 -State Listen`을 쓸 수 있다.
+
+### 브라우저 및 실기
+
+- 같은 컴퓨터의 브라우저에서 `http://localhost:8080/`을 연다. 접속 기기를 바꿀 때는 같은 Wi‑Fi에서 서버 콘솔의 `LAN:` 주소를 사용한다. 서버는 `0.0.0.0:8080`에서 수신하므로 테스트용 사설 네트워크에서 사용하고 종료할 때 Ctrl+C를 누른다.
+- `http://localhost:8080/?mobile-qa=1` 또는 LAN 주소의 같은 경로에서 진단을 실행한다. Mac Safari·Chrome으로 화면을 확인하고, 터치는 iOS Safari와 실제 대상 Chrome 기기에서 별도 검증한다. 주소창 상태, 회전, viewport와 시작부터 결과·재시작까지 기록한다.
+- 테스트 자산은 HTML, CSS 2개, JS 2개, WAV 및 서버를 포함한다. 모바일 HTML과 서버의 자산명은 일치한다. 화면 그래픽은 Canvas/CSS로 그리며 외부 이미지 다운로드가 필요하지 않다. 선택 폰트 `fonts/BC-Pixel-Korean.woff2`는 주석 속 템플릿이며 파일이 없다. 직접 요청 시 404가 예상되고, 현재 폰트는 시스템 폴백을 사용한다.
+- 경로는 `__dirname`과 상대 URL을 사용한다. macOS의 대소문자 구분 볼륨에서도 작동하도록 이름을 그대로 사용한다. URL·포트 또는 브라우저가 달라지면 `localStorage`가 다르다. 저장값 비교는 동일한 테스트 origin과 초기 상태에서 진행한다.
+- PC 회귀 검증은 별도 checkout과 다른 포트에서 한다. 예를 들어 Git 체크아웃에서 `git worktree add --detach ../blue-collector-pc v1.3.0`을 실행하고, Python 3가 설치되어 있으면 Windows는 `py -3 -m http.server 8081 --bind 127.0.0.1 --directory ../blue-collector-pc`, macOS는 `python3 -m http.server 8081 --bind 127.0.0.1 --directory ../blue-collector-pc`를 사용한다.

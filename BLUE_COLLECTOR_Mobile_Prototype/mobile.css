@@ -1,0 +1,68 @@
+#touch-controls { display: none; }
+@media (pointer: coarse), (any-pointer: coarse) {
+  html, body { overscroll-behavior: none; }
+  #touch-controls {
+    position: fixed;
+    inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    touch-action: none;
+    user-select: none;
+    z-index: 10;
+  }
+  #touch-stick, #touch-risk {
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    display: grid;
+    place-items: center;
+    border: 2px solid #79aef6;
+    background: #132747df;
+    color: #f1f7ff;
+    box-shadow: 0 3px 12px #050b19a0;
+  }
+  #touch-stick { width: clamp(78px, 20vh, 116px); aspect-ratio: 1; border-radius: 50%; }
+  #touch-knob {
+    display: grid;
+    place-items: center;
+    width: 46%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #386ab0;
+    pointer-events: none;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  #touch-risk { min-width: 72px; min-height: 56px; padding: 8px; }
+  #touch-risk[aria-pressed="true"] { background: #762d43; border-color: #fca5a5; }
+  @media (orientation: portrait) {
+    #game { top: 42%; }
+    #touch-controls { bottom: max(26px, env(safe-area-inset-bottom)); }
+  }
+}
+
+/* The QA panel exists only on the mobile diagnostics URL. */
+#mobile-qa {
+  position: fixed;
+  top: max(4px, env(safe-area-inset-top));
+  left: max(4px, env(safe-area-inset-left));
+  z-index: 100;
+  color: #fff;
+  background: #101827;
+  border: 1px solid #79aef6;
+  font: 13px system-ui, sans-serif;
+}
+#mobile-qa summary { cursor: pointer; padding: 8px; }
+#mobile-qa .qa-payload { width: min(72vw, 360px); padding: 8px; }
+#mobile-qa label { display: block; }
+#mobile-qa textarea { display: block; width: 100%; margin-top: 4px; font: 16px monospace; }
+#mobile-qa button { margin-bottom: 8px; }
+#mobile-qa .qa-insets {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
